@@ -465,6 +465,65 @@ await stab();
   log("(T15) aucune erreur JavaScript sur toute la batterie", pageErrors.length === 0, pageErrors.slice(0, 3).join(" | "));
 }
 
+/* ---------- T18 : la minimap se rescale quand les barreaux injectés ont volé ~150px à la scène
+   (correctif 271b154 : miniSync recalcule si la bande a changé d'hauteur + rectangle borné).
+   miniMap et L vivent dans l'environnement lexical global du script inline classique :
+   page.evaluate les résout par nom. Trois pages : I, I2-pdf, I3-fusion. ---------- */
+{
+  const CIBLES = [
+    ["I", "perspective-I-helice.html"],
+    ["I2-pdf", "perspective-I2-pdf.html"],
+    ["I3-fusion", "perspective-I3-fusion.html"],
+  ];
+  for (const [tag, file] of CIBLES) {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const p = await ctx.newPage();
+    const errs = [];
+    p.on("pageerror", e => errs.push(String(e)));
+    await p.goto(BASE + "/" + file, { waitUntil: "load" });
+    await p.waitForTimeout(600);
+    /* QC œil : état de chargement — le bandeau des thèses doit être pleinement lisible
+       (avant be066ed les premières lignes étaient lavées par le fondu de scène) */
+    await p.screenshot({ path: "artifacts/t18-haut-" + tag + ".png", clip: { x: 0, y: 0, width: 1440, height: 400 } });
+    /* T18a : échelle honnête — miniMap·L.H doit être la hauteur RÉELLE de la bande #mini
+       (avant le correctif, miniMap figeait l'échelle d'une bande ~150px plus haute) */
+    const a = await p.evaluate(() => {
+      try {
+        const hh = document.querySelector("#mini").clientHeight;
+        return { miniMap, LH: L.H, hh };
+      } catch (e) { return { err: String(e) }; }
+    });
+    const ecart = a.err ? NaN : Math.abs(a.miniMap * a.LH - a.hh);
+    log("(T18a·" + tag + ") échelle de la minimap honnête : miniMap × L.H = hauteur réelle de la bande (±1,5px)",
+      !a.err && ecart <= 1.5,
+      a.err ? a.err : `miniMap=${a.miniMap.toFixed(4)} L.H=${a.LH} → ${(a.miniMap * a.LH).toFixed(1)}px vs bande=${a.hh}px (écart ${ecart.toFixed(2)})`);
+    /* T18b : au scroll maximal, le rectangle du viewport est DANS la bande, près du bas */
+    await p.evaluate(() => { document.querySelector("#scene").scrollTop = document.querySelector("#scene").scrollHeight; });
+    await p.waitForTimeout(350);
+    const b = await p.evaluate(() => {
+      const vp = document.querySelector("#mini-vp");
+      return { y: +vp.getAttribute("y"), h: +vp.getAttribute("height"), hh: document.querySelector("#mini").clientHeight };
+    });
+    const okB = (b.y + b.h) <= b.hh + 0.6 && (b.y + b.h) >= 0.85 * b.hh;
+    /* QC œil : bande minimap en fin de frise — le rectangle noir doit être visible DANS la bande */
+    await p.screenshot({ path: "artifacts/t18-fin-" + tag + ".png", clip: { x: 1440 - 150, y: 0, width: 150, height: 900 } });
+    log("(T18b·" + tag + ") en fin de frise : rectangle mini-vp borné DANS la bande et collé en bas",
+      okB, `mini-vp.y=${b.y} h=${b.h} bande=${b.hh}px · bas du rectangle=${(b.y + b.h).toFixed(1)}px (${((b.y + b.h) / b.hh * 100).toFixed(0)}% de la bande)`);
+    /* T18d : plus AUCUN fondu décoratif sur la scène (correctif be066ed : le mask-image
+       lavait le bandeau des thèses et les cartes — doctrine : texte jamais passé) */
+    const d = await p.evaluate(() => {
+      const cs = getComputedStyle(document.querySelector("#scene"));
+      return { m: cs.maskImage || "none", w: cs.webkitMaskImage || "none" };
+    });
+    log("(T18d·" + tag + ") la scène n'a aucun masque de fondu (texte jamais passé)",
+      d.m === "none" && d.w === "none", `mask-image=${d.m} · -webkit-mask-image=${d.w}`);
+    /* T18c : zéro erreur JS pendant toute l'interaction sur cette page */
+    log("(T18c·" + tag + ") zéro erreur JavaScript sur la page entière (chargement + scroll)",
+      errs.length === 0, errs.length ? errs.slice(0, 3).join(" | ") : "0 erreur");
+    await ctx.close();
+  }
+}
+
 await browser.close();
 console.log("\n===== RESULTATS verif_helice (tresse déroulée) =====");
 for (const r of results) console.log(r);
