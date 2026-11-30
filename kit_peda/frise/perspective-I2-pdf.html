@@ -341,11 +341,12 @@ function build(){
 }
 
 /* ---- minimap : ères + densité + rectangle du viewport, cliquable ---- */
-let miniMap=1;
+let miniMap=1, miniHH=0;
 function buildMini(){
   const el=$("#mini"); if(getComputedStyle(el).display==="none")return;
   const hh=el.clientHeight, svg=$("#minisvg");
   if(!hh)return;
+  miniHH=hh;
   miniMap=hh/L.H;
   let h="";
   for(const e of ERAS){
@@ -365,11 +366,20 @@ function buildMini(){
   svg.innerHTML=h;
 }
 function miniSync(){
+  const el=$("#mini");
+  if(getComputedStyle(el).display==="none")return;
+  const hh=el.clientHeight; if(!hh)return;
+  /* le barreau d'outils et le pied, injectés APRÈS ce script, volent ~150px à la scène à la fin
+     du parsing : la minimap construite avant eux est fausse d'échelle — la fin de la frise reste
+     dessinée sous la bande et le rectangle du viewport sort du cadre en bas. On recalcule
+     dès qu'on constate que la bande a changé de hauteur (première frame, redimensionnement). */
+  if(Math.abs(hh-miniHH)>1)buildMini();
   const vp=document.getElementById("mini-vp"); if(!vp)return;
   const sc=$("#scene");
-  const y=Math.max(0,(sc.scrollTop-$("#canvas").offsetTop)*miniMap);
+  const h=Math.min(hh,Math.max(8,sc.clientHeight*miniMap));
+  const y=Math.max(0,Math.min(hh-h,(sc.scrollTop-$("#canvas").offsetTop)*miniMap));
   vp.setAttribute("y",y.toFixed(1));
-  vp.setAttribute("height",Math.max(8,sc.clientHeight*miniMap).toFixed(1));
+  vp.setAttribute("height",h.toFixed(1));
 }
 
 /* ---- HUD : badge-année = où l'on est, mis à jour au scroll (le point aveugle de l'ancienne vue).
@@ -533,6 +543,9 @@ window.__gliding=()=>false;
 /* mobile : les thèses démarrent repliées pour laisser la tresse occupée d'emblée */
 if(innerWidth<700){$("#thses").style.display="none";$("#thBtn").setAttribute("aria-pressed","false");}
 build();
+/* DOM complet = barreau + pied en place : la bande a sa hauteur définitive, on remonte la minimap
+   une fois ici plutôt que d'attendre le premier scroll (miniSync se corrige de toute façon). */
+document.addEventListener("DOMContentLoaded",()=>{if(L)buildMini();miniSync();});
 let resizeT=0;
 window.addEventListener("resize",()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{build();if(panelOpen&&openIdx!==null)setLit(openIdx,true);},220);});
 if(chTarget!==null){
