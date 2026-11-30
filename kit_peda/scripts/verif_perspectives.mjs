@@ -286,10 +286,11 @@ await page.goto(ORIGIN + "/rapport/rapport_FR.html", { waitUntil: "load" });
 {
   const r = await page.evaluate(() => ({
     banners: document.querySelectorAll('#core .banner a.frise[href*="perspective-G-fusion"]').length,
-    hero: !!document.querySelector('.hero-cta a[href$="perspective-G-fusion.html"]'),
+    hero: !!document.querySelector('.hero-cta a[href$="index-comparatif.html"]') &&
+      ![...document.querySelectorAll(".hero-cta a")].some(a => /perspective-|variante-/.test(a.getAttribute("href"))),
     chs: [...document.querySelectorAll('#core .banner a.frise')].map(a => (a.href.match(/ch=(\d+)/) || [])[1]).join(","),
   }));
-  log("(H3) page principale — entrée du hero + 11 boutons « frise de ce chapitre » numérotés 1→11",
+  log("(H3) page principale — entrée du hero vers le comparateur (jamais de vue profonde) + 11 boutons « frise de ce chapitre » numérotés 1→11",
     r.banners === 11 && r.hero && r.chs === "1,2,3,4,5,6,7,8,9,10,11", JSON.stringify({ banners: r.banners, hero: r.hero }));
 }
 await page.goto(ORIGIN + "/chapitres/chapitre-2-espace.html", { waitUntil: "load" });
