@@ -28,9 +28,9 @@ const out = await page.evaluate(() => {
     bandesScene: bigPlanes,
     nbPlanes: planes.length,
     fail: window.__M_FAIL || null,
-    errs: errs.slice(0, 4),
   };
 });
 console.log(JSON.stringify(out, null, 1));
+console.log("PAGE_ERRORS=" + JSON.stringify(errs.slice(0, 4)));
 await browser.close();
 process.exit(0);
