@@ -38,9 +38,10 @@ header .badgeI{display:inline-block;background:#44503c;color:#f6f3ec;font-size:1
 #keyrow .keyk em{font-style:normal;color:var(--muted);font-weight:500}
 /* ——— la scène : un document qui coule ; la tresse est au centre ——— */
 #stagewrap{flex:1;min-height:0;position:relative}
-#scene{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
-  -webkit-mask-image:linear-gradient(transparent 0,#000 64px,#000 calc(100% - 64px),transparent 100%);
-  mask-image:linear-gradient(transparent 0,#000 64px,#000 calc(100% - 64px),transparent 100%)}
+#scene{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+/* JAMAIS de fondu sur la scène : le masque figé sur le viewport lavait le bandeau des thèses
+   au chargement et toute carte traversant les bandes haute/basse — texte à moitié effacé,
+   illisible (plainte signalée). Un fondu décoratif ne vaut pas une ligne de texte à demi perdue. */
 #canvas{position:relative;max-width:1160px;margin:0 auto}
 .era-band{position:absolute;left:0;right:0;pointer-events:none}
 .era-band .lbl{position:absolute;left:10px;top:6px;font:700 10.5px system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;opacity:.85}
