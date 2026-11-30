@@ -504,7 +504,7 @@ bands.forEach(function(bd){
   var e = bd.era;
   labelPlane(2400,120, 4.8, tex(2400,120,function(x,w,h){
     x.fillStyle="#d2a63f"; x.font="700 44px system-ui"; x.textAlign="center";
-    x.fillText("ERE · "+String(e.label).toUpperCase()+" · "+yrOf(e.a)+"–"+yrOf(e.b), w/2, h*.62);
+    x.fillText("ÈRE · "+String(e.label).toUpperCase()+" · "+yrOf(e.a)+"–"+yrOf(e.b), w/2, h*.62);
     x.fillStyle=e.c; x.fillRect(w*.3, h*.86, w*.4, h*.07);
   }), 0, 2.5, bd.z, 0);
 });
