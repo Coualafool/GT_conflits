@@ -236,6 +236,10 @@ function openCompare(i){
 $("#pClose").onclick=()=>$("#panel").classList.remove("open");
 window.addEventListener("resize",scheduleRender);
 render();syncSlider();
+/* le barreau d'outils et le pied, injectés APRÈS ce script, volent ~150px au #field en fin de
+   parsing : sans nouveau rendu, les trois voies gardent les hauteurs périmées et la troisième
+   voie reste coupée sous le pied jusqu'au prochain redimensionnement de fenêtre. */
+document.addEventListener("DOMContentLoaded",scheduleRender);
 /* le slider suit le zoom molette */
 const _sr=scheduleRender;scheduleRender=function(){_sr();syncSlider();};
 </script>

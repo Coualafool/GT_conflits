@@ -229,6 +229,10 @@ function zoomToYears(y){
 document.querySelectorAll("[data-years]").forEach(b=>b.addEventListener("click",()=>zoomToYears(Number(b.dataset.years))));
 window.addEventListener("resize",draw);
 draw();
+/* le barreau d'outils et le pied, injectés APRÈS ce script, rétrécissent main en fin de parsing :
+   un dernier draw quand le DOM est complet recadre axes et clusters du bas (le draw conserve le
+   zoom courant — xs n'est pas réinitialisé), sinon tout le bas reste sous le pied jusqu'à resize. */
+document.addEventListener("DOMContentLoaded",draw);
 const qp=new URLSearchParams(location.search);
 if(qp.get("years")){const y=Number(qp.get("years"));const a=new Date(T1);a.setFullYear(a.getFullYear()-y);
   const xa=x0(a),k=Math.max(1,(W-160)/Math.max(20,x0(T1)-xa));

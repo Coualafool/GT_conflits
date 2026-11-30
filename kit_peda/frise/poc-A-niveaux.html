@@ -484,6 +484,10 @@ window.addEventListener("resize",scheduleRender);
 const qp=new URLSearchParams(location.search);
 if(qp.get("zoom")){const s=Math.min(T_MAX-T_MIN,Math.max(4,Number(qp.get("zoom"))));d0=T_MAX-s;d1=T_MAX;clearPresets();}
 render();
+/* le barreau d'outils et le pied, injectés APRÈS ce script, rétrécissent main en fin de parsing :
+   un dernier rendu quand le DOM est complet recadre l'axe et les rangées du bas (sinon coupés
+   sous le pied jusqu'au prochain redimensionnement de fenêtre). */
+document.addEventListener("DOMContentLoaded",scheduleRender);
 </script>
 <!-- BEGIN commun:frise-outils -->
 <nav class="frise-outils" aria-label="Navigation vers le kit">
