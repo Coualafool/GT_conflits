@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Ligne du temps — le document, dans l'ordre du temps, une salle par fait</title>
+<style>
+:root{
+  --bg:#0f0b07; --card:#191410; --ink:#ece6da; --muted:#a59a8c; --faint:#9a9082;
+  --border:#3a3122; --gold:#d2a63f;
+  --pal:#2e7d5b; --isr:#2f6f9e; --occ:#8a5a3c; --ter:#a06417;
+  --palT:#7ed3ab; --isrT:#8ec6ee; --occT:#e2a979; --terT:#e8b45c;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%}
+.skip{position:absolute;left:-9999px;z-index:60;background:var(--bg);color:var(--ink);padding:10px 16px;border:1px solid var(--gold)}
+.skip:focus{left:8px;top:8px}
+/* ---- HUD ---- */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:20}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 58%,rgba(10,7,4,.55) 100%)}
+#cross{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;
+  background:rgba(236,230,218,.75);box-shadow:0 0 0 2px rgba(10,7,4,.5);display:none}
+body.locked #cross{display:block}
+#afford{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);max-width:min(560px,86vw);
+  background:rgba(16,12,8,.86);border:1px solid var(--border);border-radius:10px;padding:6px 12px;font-size:13.5px;color:var(--ink);display:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#afford kbd{background:#2a221a;border:1px solid var(--border);border-radius:5px;padding:0 6px;font:600 12px ui-monospace,monospace;color:var(--gold)}
+#nav{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:min(1240px,94vw);
+  padding:4px;background:rgba(16,12,8,.78);border:1px solid var(--border);border-radius:12px;pointer-events:auto}
+#nav button{flex:0 0 auto;background:#1e1812;color:var(--muted);border:1px solid transparent;border-radius:8px;
+  padding:5px 11px;font:600 12.5px system-ui;cursor:pointer;text-align:left}
+#nav button b{display:block;color:var(--ink);font-size:12px;font-weight:700}
+#nav button.place b{color:var(--gold)}
+#nav button[aria-current="true"]{border-color:var(--gold)}
+#nav button[aria-current="true"] b{color:var(--gold)}
+#nav button:hover,#nav button:focus-visible{border-color:var(--muted);outline:none}
+#nav button:focus-visible{box-shadow:0 0 0 2px var(--gold)}
+#say{position:absolute;top:118px;left:50%;transform:translateX(-50%);font-size:13px;color:var(--muted);
+  background:rgba(16,12,8,.7);border-radius:8px;padding:2px 10px;opacity:0;transition:opacity .3s}
+#say.show{opacity:1}
+#badge{position:absolute;top:10px;left:10px;max-width:min(360px,60vw);background:rgba(16,12,8,.86);border:1px solid var(--gold);
+  border-radius:10px;padding:7px 12px;font-size:13px;display:none}
+#badge.show{display:block}
+#hBack{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;gap:7px;min-height:40px;
+  background:rgba(16,12,8,.78);border:1px solid var(--border);border-radius:10px;padding:9px 13px;
+  font:600 13px system-ui;color:var(--ink);text-decoration:none;pointer-events:auto}
+#hBack:hover,#hBack:focus-visible{border-color:var(--gold);outline:none}
+#hBack:focus-visible{box-shadow:0 0 0 2px var(--gold)}
+body.locked #hBack{opacity:.35}
+/* ---- panneau (doctrine héritée de H/J/K/L) ---- */
+#panel{position:absolute;top:0;right:0;width:min(400px,92vw);height:100%;background:rgba(20,15,10,.97);
+  border-left:1px solid var(--border);padding:22px 22px 40px;overflow-y:auto;pointer-events:auto;
+  transform:translateX(103%);transition:transform .22s ease}
+#panel.open{transform:none}
+#panel h2{font-size:19px;margin:0 0 2px;letter-spacing:-.01em}
+#panel .yr{font-size:13px;font-weight:700;color:var(--gold);letter-spacing:.04em;margin:0}
+#panel .lane{margin:8px 0 0;font-size:13px;font-weight:600;color:var(--muted)}
+#panel .desc{color:#cfd3da;font-size:14.5px;margin:10px 0 4px}
+#panel .divb{display:inline-block;margin:8px 0 0;font-size:11.5px;font-weight:700;color:#141108;background:var(--gold);border-radius:999px;padding:1px 9px}
+#panel .voix{margin:14px 0 0;border-top:1px solid var(--border);padding-top:12px}
+#panel .voix h3{margin:0 0 8px;font-size:12px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.07em}
+#panel .vx{margin:0 0 10px;padding-left:12px;border-left:3px solid var(--border)}
+#panel .vx b{display:block;font-size:14.5px}
+#panel .vx span{font-size:12px;color:var(--faint)}
+#panel .vx.sil b{color:var(--muted);font-weight:500;font-style:italic}
+#panel .pied{margin-top:16px;border-top:1px solid var(--border);padding-top:12px;font-size:13px;color:var(--muted)}
+#panel .pied a{color:var(--gold);text-decoration:none}
+#panel .pied a:hover,#panel .pied a:focus-visible{text-decoration:underline}
+#panel .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;padding:6px}
+#panel .x:hover{color:var(--ink)}
+.vx.pal{border-color:var(--pal)} .vx.pal b{color:var(--palT)}
+.vx.isr{border-color:var(--isr)} .vx.isr b{color:var(--isrT)}
+.vx.occ{border-color:var(--occ)} .vx.occ b{color:var(--occT)}
+.vx.ter{border-color:var(--ter)} .vx.ter b{color:var(--terT)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.dot.pal{background:var(--pal)} .dot.isr{background:var(--isr)} .dot.occ{background:var(--occ)} .dot.ter{background:var(--ter)}
+/* ---- stations (navigation clavier) ---- */
+#stations{position:fixed;left:0;top:74px;z-index:40;width:1px}
+#stations button{position:fixed;left:-9999px;width:1px;height:1px;overflow:hidden}
+#stations button:focus{outline:none}
+/* ---- accueil / aide / menu ---- */
+#menu{position:fixed;inset:0;z-index:60;background:rgba(12,8,5,.86);display:none;align-items:center;justify-content:center;pointer-events:auto}
+#menu.open{display:flex}
+#menu .box{max-width:460px;margin:24px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:24px 28px;overflow-y:auto;max-height:92vh}
+#menu h2{margin:0 0 16px;font-size:20px;letter-spacing:-.01em}
+#menu .grp{margin:0 0 16px}
+#menu .grp>b{display:block;font-size:12px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px}
+#menu .seg{display:flex;gap:6px;flex-wrap:wrap}
+#menu .seg button{background:#1e1812;border:1px solid var(--border);border-radius:9px;color:var(--muted);font:inherit;font-size:13px;padding:7px 14px;cursor:pointer}
+#menu .seg button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+#menu .seg button:focus-visible{outline:none;box-shadow:0 0 0 2px var(--gold)}
+#menu .act{display:flex;flex-direction:column;gap:9px;margin-top:20px}
+#menu .act a,#menu .act button{display:block;text-align:center;text-decoration:none;font:inherit;font-size:14px;font-weight:600;border-radius:11px;padding:11px 16px;cursor:pointer}
+#menu .act .go{background:var(--gold);color:#14110a;border:1px solid var(--gold)}
+#menu .act .out{background:transparent;color:var(--muted);border:1px solid var(--border)}
+#menu .act a:hover,#menu .act button:hover,#menu .act a:focus-visible,#menu .act button:focus-visible{border-color:var(--gold);outline:none}
+#welcome{position:fixed;inset:0;z-index:50;background:rgba(12,8,5,.92);display:flex;align-items:center;justify-content:center;pointer-events:auto}
+#welcome.gone{display:none}
+#welcome .box{max-width:680px;margin:24px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px 30px;overflow-y:auto;max-height:92vh}
+#welcome h1{margin:0 0 4px;font-size:24px;letter-spacing:-.01em}
+#welcome .lead{color:var(--muted);font-size:14.5px;margin:0 0 14px}
+#welcome .gram{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+#welcome .gram span{font-size:12.5px;border:1px solid var(--border);border-radius:999px;padding:3px 11px;color:#cfd3da}
+#welcome .gram .d{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px}
+#welcome .btns{display:flex;gap:10px;flex-wrap:wrap}
+#welcome .btns a,#welcome .btns button{font:600 14px system-ui;border-radius:10px;padding:9px 16px;cursor:pointer;text-decoration:none}
+#welcome .go{background:var(--gold);color:#141108;border:0}
+#welcome .alt{background:#1c2029;color:var(--ink);border:1px solid var(--border)}
+#welcome .rm{margin:14px 0 0;font-size:12.5px;color:var(--faint)}
+#welcome kbd{background:#2a221a;border:1px solid var(--border);border-radius:5px;padding:0 6px;font:600 12px ui-monospace,monospace}
+/* ---- défaut : la 3D n'est jamais la seule porte ---- */
+#fallback{position:fixed;inset:0;z-index:70;background:var(--bg);display:none;align-items:center;justify-content:center;text-align:center}
+#fallback .box{max-width:560px;max-height:88vh;overflow-y:auto;padding:30px;text-align:left}
+#fallback h2{margin-top:0}
+#fallback a{color:var(--gold);font-size:17px}
+#fallback ol{font-size:13.5px;color:var(--muted);columns:2;column-gap:28px;padding-left:20px}
+#fallback ol li{margin:0 0 6px;break-inside:avoid}
+#fallback ol a{color:var(--ink);font-size:13.5px;text-decoration:none}
+#fallback ol a b{color:var(--gold)}
+@media (prefers-reduced-motion: reduce){ #panel{transition:none} #say{transition:none} }
+</style>
+<!-- BEGIN commun:pied-head -->
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
+<!-- END commun:pied-head -->
+</head>
+<body>
+<a class="skip" id="skip" href="#stations">Aller aux postes d’observation (navigation clavier)</a>
+<div id="stage" aria-hidden="true"></div>
+
+<div id="hud">
+  <div id="vig"></div>
+  <div id="cross" aria-hidden="true"></div>
+  <div id="afford" aria-hidden="true"></div>
+  <div id="nav" role="navigation" aria-label="Les ères du document"></div>
+  <div id="say" role="status"></div>
+  <div id="badge" aria-hidden="true"></div>
+  <a id="hBack" href="index-comparatif.html" aria-label="Retour à l’index des frises">← Les frises</a>
+  <aside id="panel" aria-label="Fiche de l’observation"></aside>
+</div>
+
+<div id="stations" aria-label="Postes d’observation de la ligne, dans l’ordre du temps"></div>
+
+<div id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-t">
+  <div class="box">
+    <h2 id="menu-t">Menu de la ligne</h2>
+    <div class="grp"><b>Sensibilité du regard</b><div class="seg" id="mSens">
+      <button type="button" data-k="douce">Douce</button><button type="button" data-k="normale">Normale</button><button type="button" data-k="rapide">Rapide</button>
+    </div></div>
+    <div class="grp"><b>Vitesse de marche</b><div class="seg" id="mSpd">
+      <button type="button" data-k="lente">Lente</button><button type="button" data-k="normale">Normale</button><button type="button" data-k="rapide">Rapide</button>
+    </div></div>
+    <div class="grp"><b>Regard vertical</b><div class="seg" id="mInv">
+      <button type="button" data-k="normal">Normal</button><button type="button" data-k="inverse">Inversé</button>
+    </div></div>
+    <div class="act">
+      <button type="button" id="mResume" class="go">Reprendre la visite</button>
+      <a href="../index.html" id="mHome">Quitter — accueil du kit</a>
+    </div>
+  </div>
+</div>
+
+<div id="welcome">
+  <div class="box">
+    <h1>La Ligne du temps</h1>
+    <p class="lead">Une seule allée. Le document « Outil péda » tenu d’un bout à l’autre, dans l’ordre du temps :
+      <span id="nFaits">91</span> faits, <b>une salle par fait</b>, et le temps qui descend devant vous.
+      Chaque salle garde la couleur du fil qui raconte ce fait — le temps passe, les fils s’entrelacent,
+      vous n’avez jamais à choisir un couloir. Sept <em>seuils dorés</em> marquent les ères du document ;
+      à la fin, une muraille : aujourd’hui.</p>
+    <div class="gram">
+      <span><i class="d" style="background:var(--occ)"></i>influence occidentale / ONU</span>
+      <span><i class="d" style="background:var(--pal)"></i>Palestine</span>
+      <span><i class="d" style="background:var(--isr)"></i>Yichouv / Israël</span>
+      <span><i class="d" style="background:var(--ter)"></i>le territoire</span>
+      <span><i class="d" style="background:var(--gold)"></i>seuils d’ères — les 7 découpages du document</span>
+    </div>
+    <div class="btns">
+      <button id="bWalk" class="go">Entrer dans la ligne (souris verrouillée)</button>
+      <button id="bStations" class="alt">Naviguer au clavier (postes)</button>
+      <a class="alt" href="perspective-I2-pdf.html">Préférer la tresse déroulée</a>
+    </div>
+    <p class="rm"><kbd>ZQSD</kbd>/<kbd>WASD</kbd> marcher · souris regarder · <kbd>E</kbd> ouvrir une affiche ·
+      <kbd>Échap</kbd> relâcher — ou <kbd>Tab</kbd> pour parcourir les 91 faits sans souris.
+      Le clavier suffit à tout voir : chaque poste déplace la caméra et ouvre sa fiche
+      (mode « sans animation » du système : sauts instantanés, souris jamais verrouillée d’office).</p>
+  </div>
+</div>
+
+<div id="fallback">
+  <div class="box">
+    <h2>La ligne 3D ne s’ouvre pas ici</h2>
+    <p>Ce navigateur n’a pas pu initialiser WebGL (ou un fichier s’est mal chargé).
+      Le bâtiment n’est qu’une façon de voir — les 91 faits restent accessibles, dans l’ordre du temps :</p>
+    <p><a href="perspective-I2-pdf.html">→ Ouvrir la tresse de l’outil péda (I²)</a></p>
+    <ol id="fbListe"></ol>
+  </div>
+</div>
+
+<script src="vendor/three.bundle.js"></script>
+<script src="perspective-I2-data.js"></script>
+<script>
+/* La Ligne du temps — variante M : UNE seule allée chronologique, une salle par fait, zéro croisement.
+   ZÉRO donnée nouvelle : le corpus vit dans perspective-I2-data.js (EV, ERAS, TRACKS) — la page ne
+   possède que la géométrie et la caméra. C'est la remise à plat demandée par l'utilisateur
+   (2026-11-30 : « repartons simple, une timeline d'abord ») : la grammaire prouvée de L
+   (format salle ×2, flaque de lumière, porte = empreinte, ponts de porte, loi de caméra mesurée)
+   réduite à un couloir unique. Les couleurs de sol/liseré gardent la trace des quatre fils du
+   document sans jamais exiger de choisir l'un d'eux.
+   Conventions harnais : API window.__ligne (postes, inventaires, caméra, raycast, GEO). */
+"use strict";
+function fallbackOn(){ document.getElementById("fallback").style.display="flex"; document.getElementById("welcome").classList.add("gone"); }
+if (typeof EV !== "undefined") {
+  try {
+    var fbL = document.getElementById("fbListe");
+    var fbRows = [];
+    for (var fbi=0; fbi<EV.length; fbi++) fbRows.push([EV[fbi][0], fbi]);
+    fbRows.sort(function(a,b){ return a[0]-b[0] || a[1]-b[1]; });
+    fbL.innerHTML = fbRows.map(function(r){
+      var y = r[0];
+      return '<li><a href="?ev='+r[1]+'"><b>'+Math.floor(y)+'</b> — '+String(EV[r[1]][2]).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</a></li>';
+    }).join("");
+  } catch(e){}
+}
+if (!window.THREE || typeof EV === "undefined" || typeof TRACKS === "undefined" || typeof ERAS === "undefined") { fallbackOn(); }
+else (function(){
+try {
+
+/* ---------- constantes du bâtiment (préambule : nécessaire à la simulation hors-ligne) ---------- */
+var GEO = { WALLH:3.1, EYE:1.62, PITCH:1.45, BODY:0.55, PART:0.3,
+  HALFW:3.1,          // demi-largeur hors-tout d'une salle
+  RD:5.6, NK:1.8,     // profondeur salle / profondeur boyau (murs inclus)
+  DOORW:1.00,         // demi-largeur d'ouverture = demi-largeur du couloir (loi L : la porte NE DÉPASSE pas l'empreinte marchable)
+  RPW:{w2:1.85,h2:1.29,w1:1.4,h1:.96},   // FORMAT SALLE (hérité de L, validé) : une salle = un fait = une œuvre qui DOMINE la paroi
+  HE:6.9,             // hall d'entrée (profondeur du mur d'entrée au mur-porte)
+  HX:6.0 };           // hall de sortie (« aujourd'hui »)
+var LANE = { pal:{t:"#7ed3ab"}, isr:{t:"#8ec6ee"}, occ:{t:"#e2a979"}, ter:{t:"#e8b45c"} };
+var GOLD = "#d2a63f";
+var WALLC = 0x2d2820, PARTC = 0x322c24, FLOORC = 0x1a1611, CEILC = 0x120e0a, BG = 0x0f0b07;
+var YA = 1.7;
+var _nf = (typeof document !== "undefined") ? document.getElementById("nFaits") : null;
+if (_nf) _nf.textContent = String(EV.length);   // le chiffre d'accueil suit le corpus
+
+/* ---------- chronologie→géométrie : la ligne — une salle par fait, dans l'ordre du temps ---------- */
+/*__LAYOUT_START__*/
+var BRINS = TRACK_KEYS;
+function brOf(i){ return BRINS[EV[i][1]]; }
+function eraOf(y){ for (var q=0;q<ERAS.length;q++){ if (y>=ERAS[q].a && y<ERAS[q].b) return ERAS[q]; } return ERAS[ERAS.length-1]; }
+function mClamp(v,a,b){ if (b<a){ var t=a; a=b; b=t; } return v<a?a:(v>b?b:v); }
+var factsByBrin = {};
+BRINS.forEach(function(k){ factsByBrin[k] = []; });
+for (var ei=0; ei<EV.length; ei++) factsByBrin[brOf(ei)].push(ei);
+
+var rooms = [], posters = [], rects = [], necks = [], bands = [], erasRuns = [];
+(function buildLigne(){
+  var hw = GEO.HALFW, q, i;
+  var order = [];
+  for (i=0;i<EV.length;i++) order.push(i);
+  order.sort(function(a,b){ return EV[a][0]-EV[b][0] || a-b; });   // ties : ordre du document
+  /* hall d'entrée : mur d'entrée plein (z=-0,1), mur-porte du fond (z=-HE) */
+  rects.push({ x0:-hw+0.3, x1:hw-0.3, z0:-GEO.HE+0.15, z1:-0.1-0.25, kind:"hall", hall:"entree" });
+  rects.push({ x0:-GEO.DOORW, x1:GEO.DOORW, z0:-GEO.HE-GEO.PART, z1:-GEO.HE+GEO.PART, kind:"door", hall:"entree" });
+  var zt = -GEO.HE - GEO.NK;
+  var prevEra = null;
+  for (q=0;q<order.length;q++){
+    i = order[q];
+    var brin = brOf(i), zb = zt - GEO.RD, lv = lvOf(i, brin);
+    var era = eraOf(EV[i][0]);
+    rooms.push({ i:i, q:q, brin:brin, x:0, zt:zt, zb:zb, era:era });
+    rects.push({ x0:-hw+0.3, x1:hw-0.3, z0:zb+0.15, z1:zt-0.15, kind:"room", q:q, i:i });
+    rects.push({ x0:-GEO.DOORW, x1:GEO.DOORW, z0:zt-GEO.PART, z1:zt+GEO.PART, kind:"door", q:q });
+    rects.push({ x0:-GEO.DOORW, x1:GEO.DOORW, z0:zb-GEO.PART, z1:zb+GEO.PART, kind:"door", q:q });
+    /* PORTE AU CENTRE du mur du fond → affiche sur le PLEIN, alternée (loi L prouvée en vision QC). */
+    var side = (q%2) ? 1 : -1;
+    var pxs = side*(GEO.DOORW + 0.2 + ((GEO.HALFW-0.05) - (GEO.DOORW+0.2))/2);
+    posters.push({ kind:"poster", i:i, brin:brin, q:q, x:pxs, z:zb+0.17, y:YA,
+      lv:lv, w:(lv===2?GEO.RPW.w2:GEO.RPW.w1), h:(lv===2?GEO.RPW.h2:GEO.RPW.h1), rotY:0, side:side, key:"m"+i });
+    /* seuil d'ère : quand le document change de chapitre, un bandeau doré couronne la porte */
+    if (era !== prevEra){
+      bands.push({ q:q, era:era, z:zt+0.13 });
+      erasRuns.push({ label:era.label, a:era.a, b:era.b, c:era.c, q0:q, q1:q, zBand:zt+0.13 });
+      prevEra = era;
+    } else erasRuns[erasRuns.length-1].q1 = q;
+    if (q < order.length-1){
+      necks.push({ z0:zb-GEO.NK+0.15, z1:zb-0.15, q:q });
+      rects.push({ x0:-GEO.DOORW, x1:GEO.DOORW, z0:zb-GEO.NK+0.15, z1:zb-0.15, kind:"neck", q:q });
+    }
+    zt = zb - GEO.NK;
+  }
+  /* hall de sortie : mur-pporte (zw) puis muraille du temps pleine */
+  var zw = rooms[rooms.length-1].zb - GEO.NK;
+  necks.push({ z0:zw+0.15, z1:rooms[rooms.length-1].zb-0.15, q:rooms.length-1, sortie:true });
+  rects.push({ x0:-GEO.DOORW, x1:GEO.DOORW, z0:zw+0.15, z1:rooms[rooms.length-1].zb-0.15, kind:"neck", q:rooms.length-1, sortie:true });
+  rects.push({ x0:-GEO.DOORW, x1:GEO.DOORW, z0:zw-GEO.PART, z1:zw+GEO.PART, kind:"door", hall:"sortie" });
+  rects.push({ x0:-hw+0.3, x1:hw-0.3, z0:zw-GEO.HX+0.15, z1:zw-0.25, kind:"hall", hall:"sortie" });
+  window.__ZMIN = zw - GEO.HX;
+  window.__ZW_EXIT = zw;
+})();
+var ZMIN = window.__ZMIN;
+var ZW_EXIT = window.__ZW_EXIT;
+
+/* ---------- stations : tous les postes dans l'ordre du temps (z décroissant) ---------- */
+var allStations = posters.slice();     // l'ordre de construction EST l'ordre du temps
+allStations.forEach(function(s, si){ s.order = si; s.view = stationView(s); });
+function stationView(s){
+  /* LOI MESURÉE (yawTable, prouvée sur K/L) : vue monde = (−sin yaw, ·, −cos yaw) ; yaw 0 = −z.
+     Les œuvres font face à +z → le visiteur se tient à z plus grand et regarde yaw 0. */
+  return { x:s.x, z:s.z+1.7, yaw:0, pitch:Math.atan2(GEO.EYE-s.y, 1.7) };
+}
+/*__LAYOUT_END__*/
+
+/* ---------- scène ---------- */
+var renderer;
+try {
+  var probe = document.createElement("canvas");
+  var pctx = probe.getContext("webgl2") || probe.getContext("webgl");
+  if (!pctx) throw new Error("no-webgl");
+  pctx.getExtension;
+  renderer = new THREE.WebGLRenderer({ antialias:true });
+  if (!renderer.getContext()) throw new Error("no-context");
+} catch (e) {
+  try { if (renderer) renderer.dispose(); } catch (e2) {}
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias:false });
+    if (!renderer.getContext()) throw new Error("no-context-aa-off");
+  } catch (e3) { window.__M_FAIL = String(e3 && e3.stack || e3).slice(0, 400); fallbackOn(); return; }
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 1.5));
+var MAX_ANISO = 1;
+try { MAX_ANISO = renderer.capabilities.getMaxAnisotropy(); } catch(e){}
+var PX_UNIT = (renderer.capabilities.maxTextureSize || 2048) >= 8192 ? 800 : 400;
+renderer.setSize(innerWidth, innerHeight);
+document.getElementById("stage").appendChild(renderer.domElement);
+
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(BG);
+scene.fog = new THREE.Fog(BG, 12, 58);
+var cam = new THREE.PerspectiveCamera(68, innerWidth/innerHeight, .05, 90);
+cam.rotation.order = "YXZ";
+var yaw = 0, pitch = 0, pxCur = 0, pzCur = -2.4;              // arrivée : hall d'entrée, regard vers le temps qui descend
+
+scene.add(new THREE.HemisphereLight(0x5c4c38, 0x231b12, 1.5));
+var lamp = new THREE.PointLight(0xffcf94, 20, 12, 1.6);
+scene.add(lamp);
+
+function mat(c){ return new THREE.MeshLambertMaterial({ color:c }); }
+var mWall = mat(WALLC), mPart = mat(PARTC), mFloor = mat(FLOORC), mCeil = mat(CEILC);
+function box(w,h,d,x,y,z,m,rotY){ var o = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), m); o.position.set(x,y,z); if (rotY) o.rotation.y = rotY; scene.add(o); return o; }
+
+/* sol, plafond, coque extérieure */
+var BLDG = -ZMIN + 1.0;
+box(2*GEO.HALFW+1.6, .1, BLDG+1.0, 0, -.05, -BLDG/2+0.5, mFloor);
+box(2*GEO.HALFW+1.6, .1, BLDG+1.0, 0, GEO.WALLH+.05, -BLDG/2+0.5, mCeil);
+box(2*GEO.PART, GEO.WALLH, BLDG, -(GEO.HALFW+0.5), GEO.WALLH/2, -BLDG/2+0.5, mWall);
+box(2*GEO.PART, GEO.WALLH, BLDG,  (GEO.HALFW+0.5), GEO.WALLH/2, -BLDG/2+0.5, mWall);
+
+/* paroi de bout : pleine, ou à porte centrale + linteau (la porte a l'empreinte EXACTE du couloir) */
+function endWall(zw, door){
+  if (!door){ box(2*GEO.HALFW, GEO.WALLH, 0.2, 0, GEO.WALLH/2, zw, mPart); return; }
+  [ [GEO.DOORW, GEO.HALFW-0.1], [-(GEO.HALFW-0.1), -GEO.DOORW] ].forEach(function(sp){
+    var w = sp[1]-sp[0];
+    if (w > 0.02) box(w, GEO.WALLH, 0.2, (sp[0]+sp[1])/2, GEO.WALLH/2, zw, mPart);
+  });
+  box(2*GEO.DOORW, GEO.WALLH-2.2, 0.2, 0, GEO.WALLH-(GEO.WALLH-2.2)/2, zw, mPart);
+}
+/* mur d'entrée (derrière le visiteur) — plein : la ligne a une origine */
+box(2*GEO.HALFW, GEO.WALLH, 0.2, 0, GEO.WALLH/2, -0.1, mPart);
+/* murs latéraux des deux halls */
+[ [0, -GEO.HE], [ZW_EXIT, ZMIN] ].forEach(function(h){
+  var d = h[0]-h[1];
+  box(0.2, GEO.WALLH, d, -(GEO.HALFW-0.1), GEO.WALLH/2, (h[0]+h[1])/2, mPart);
+  box(0.2, GEO.WALLH, d,  (GEO.HALFW-0.1), GEO.WALLH/2, (h[0]+h[1])/2, mPart);
+});
+endWall(-GEO.HE, true);            // mur-porte du fond du hall d'entrée
+endWall(ZW_EXIT, true);            // mur-porte du hall « aujourd'hui »
+endWall(ZMIN, false);              // MURRAILLE du temps : la ligne finit, elle ne se traverse pas
+
+/* salles : murs latéraux + parois de bout à porte centrale */
+function roomWalls(rm){
+  var hw = GEO.HALFW;
+  box(0.2, GEO.WALLH, rm.zt-rm.zb, -hw+0.1, GEO.WALLH/2, (rm.zt+rm.zb)/2, mPart);
+  box(0.2, GEO.WALLH, rm.zt-rm.zb,  hw-0.1, GEO.WALLH/2, (rm.zt+rm.zb)/2, mPart);
+  endWall(rm.zt, true);
+  endWall(rm.zb, true);
+}
+rooms.forEach(roomWalls);
+/* boyaux : murs courts entre deux salles (visuel — la marche est gardée par les rectangles) */
+necks.forEach(function(nk){
+  var d = nk.z1 - nk.z0;
+  [-1.0, 1.0].forEach(function(xw) { box(0.2, GEO.WALLH, d, xw, GEO.WALLH/2, (nk.z0+nk.z1)/2, mPart); });
+});
+
+/* rails de sol colorés : la couleur, c'est le FIL du document qui parle dans cette salle */
+function rail(w,d,x,z,col){ box(w,.02,d,x,.011,z,new THREE.MeshBasicMaterial({ color:col })); }
+var RAILC = { ter:0xa06417, pal:0x1f5741, isr:0x1d4768, occ:0x6b442a };
+rooms.forEach(function(rm){
+  var d = GEO.RD-1.2, zm = (rm.zt+rm.zb)/2;
+  rail(0.07, d, -(GEO.HALFW-0.25), zm, RAILC[rm.brin]);
+  rail(0.07, d,  (GEO.HALFW-0.25), zm, RAILC[rm.brin]);
+});
+bands.forEach(function(bd){ rail(2*GEO.HALFW-1.4, .07, 0, rooms[bd.q].zt-0.55, 0xd2a63f); });
+
+/* éclairage : hall + une source toutes les six salles (jamais par salle — plafond de lights WebGL) */
+(function(){
+  var l1 = new THREE.PointLight(0xffd9a0, 18, 14, 1.5); l1.position.set(0, GEO.WALLH-0.3, -GEO.HE/2); scene.add(l1);
+  var l2 = new THREE.PointLight(0xffd9a0, 18, 12, 1.5); l2.position.set(0, GEO.WALLH-0.3, (ZW_EXIT+ZMIN)/2); scene.add(l2);
+  rooms.forEach(function(rm){
+    if (rm.q % 6 !== 2) return;
+    var pl = new THREE.PointLight(0xf6d9a4, 9, 11, 1.5);
+    pl.position.set(0, GEO.WALLH-0.3, (rm.zt+rm.zb)/2); scene.add(pl);
+  });
+})();
+
+/* ---------- textes cuits ---------- */
+function tex(wpx,hpx,draw){
+  var c = document.createElement("canvas"); c.width=wpx; c.height=hpx;
+  draw(c.getContext("2d"), wpx, hpx);
+  var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = MAX_ANISO; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  return t;
+}
+function wrap2(ctx,text,maxW,maxL){
+  var words=String(text).split(/\s+/), lines=[], cur="";
+  for (var i=0;i<words.length;i++){ var tt = cur?cur+" "+words[i]:words[i];
+    if (ctx.measureText(tt).width>maxW && cur){ lines.push(cur); cur=words[i];
+      if (lines.length>=maxL){ lines[maxL-1]+="…"; return lines; } }
+    else cur=tt; }
+  if (cur) lines.push(cur); return lines;
+}
+function labelPlane(wpx,hpx,mw,texObj,x,y,z,rotY){
+  var m = new THREE.Mesh(new THREE.PlaneGeometry(mw, mw*hpx/wpx),
+        new THREE.MeshBasicMaterial({ map:texObj, side:THREE.FrontSide }));
+  m.position.set(x,y,z); m.rotation.y = rotY||0; scene.add(m); return m;
+}
+function yrOf(y){ return Math.floor(y); }
+function mthOf(y){ var m = Math.floor((y-Math.floor(y))*12); return m>=12?11:(m<0?0:m); }
+var MONTHS_L = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+function yrLbl(y){ return String(yrOf(y)) + " · " + MONTHS_L[mthOf(y)]; }
+function brName(k){ return TRACKS[k].short; }
+function mEsc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function posterTex(p){
+  var wpx = Math.round(p.w*PX_UNIT), hpx = Math.round(p.h*PX_UNIT), tint = LANE[p.brin].t;
+  return tex(wpx,hpx,function(x,w,h){
+    x.fillStyle="#221c14"; x.fillRect(0,0,w,h);
+    x.fillStyle=TRACKS[p.brin].c; x.fillRect(0,0,w,Math.max(6,h*.028));
+    x.fillStyle="rgba(236,230,218,.92)"; x.font="700 "+Math.round(h*.055)+"px system-ui"; x.textAlign="right";
+    x.fillText(String(TRACKS[p.brin].short).toUpperCase(), w*.94, h*.115); x.textAlign="left";
+    x.fillStyle=tint; x.font="700 "+Math.round(h*.13)+"px system-ui";
+    x.fillText(yrLbl(EV[p.i][0]), w*.06, h*.26);
+    x.fillStyle="#ece6da"; x.font="600 "+Math.round(h*.115)+"px system-ui";
+    var lines = wrap2(x, titleOf(p.i,p.brin), w*.88, 4);
+    for (var q=0;q<lines.length;q++) x.fillText(lines[q], w*.06, h*.46+q*h*.15);
+  });
+}
+
+/* ---------- murs : affiches maillées ---------- */
+/* Spot peint, pas spot lampé (loi L) : une flaque radiale additive derrière chaque affiche.
+   Texture au ratio exact de la flaque : le dégradé meurt à zéro sur les bords, pas de rectangle. */
+function poolTex(wpx, hpx){
+  var cv = document.createElement("canvas"); cv.width=wpx; cv.height=hpx;
+  var c2 = cv.getContext("2d"); var g = c2.createRadialGradient(wpx/2,hpx/2,0,wpx/2,hpx/2,Math.min(wpx,hpx)/2);
+  g.addColorStop(0,"rgba(255,226,176,.55)"); g.addColorStop(.45,"rgba(255,214,150,.22)");
+  g.addColorStop(.8,"rgba(255,204,130,.05)"); g.addColorStop(1,"rgba(255,200,125,0)");
+  c2.fillStyle=g; c2.fillRect(0,0,wpx,hpx);
+  var t = new THREE.CanvasTexture(cv); return t;
+}
+var POOL_R = {};
+function poolFor(w,h){
+  var k = w.toFixed(2)+"x"+h.toFixed(2);
+  if (!POOL_R[k]){ var wpx = Math.round(w*PX_UNIT), hpx = Math.round(h*PX_UNIT); POOL_R[k] = poolTex(wpx,hpx); }
+  return POOL_R[k];
+}
+var hitables = [];
+posters.forEach(function(p){
+  var mesh = new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.h),
+        new THREE.MeshBasicMaterial({ map:posterTex(p) }));
+  mesh.position.set(p.x, p.y, p.z); mesh.rotation.y = p.rotY;
+  scene.add(mesh);
+  var frame = new THREE.Mesh(new THREE.PlaneGeometry(p.w+.1, p.h+.1), mat(0x19140f));
+  frame.position.set(p.x, p.y, p.z); frame.rotation.y = p.rotY;
+  frame.translateZ(-.02);
+  scene.add(frame);
+  var pool = new THREE.Mesh(new THREE.PlaneGeometry(p.w+0.35, p.h+1.15),
+    new THREE.MeshBasicMaterial({ map:poolFor(p.w+0.35, p.h+1.15), transparent:true,
+      blending:THREE.AdditiveBlending, depthWrite:false }));
+  pool.position.set(p.x, p.y+0.12, p.z-0.025); pool.rotation.y = p.rotY;   // contre le mur : la peint
+  scene.add(pool);
+  p.mesh = mesh; hitables.push(mesh);
+  mesh.userData = { kind:"poster", i:p.i, brin:p.brin, key:p.key };
+});
+
+/* ---------- bandeaux cuits : consigne d'entrée, seuils d'ères, muraille du temps ---------- */
+labelPlane(2400,120, 5.6, tex(2400,120,function(x,w,h){
+  x.fillStyle="#ece6da"; x.font="700 46px system-ui"; x.textAlign="center";
+  x.fillText("ENTREZ — LE DOCUMENT, DANS L'ORDRE DU TEMPS", w/2, h*.66);
+}), 0, 2.5, -GEO.HE+0.13, 0);
+bands.forEach(function(bd){
+  var e = bd.era;
+  labelPlane(2400,120, 4.8, tex(2400,120,function(x,w,h){
+    x.fillStyle="#d2a63f"; x.font="700 44px system-ui"; x.textAlign="center";
+    x.fillText("ERE · "+String(e.label).toUpperCase()+" · "+yrOf(e.a)+"–"+yrOf(e.b), w/2, h*.62);
+    x.fillStyle=e.c; x.fillRect(w*.3, h*.86, w*.4, h*.07);
+  }), 0, 2.5, bd.z, 0);
+});
+labelPlane(2400,160, 5.6, tex(2400,160,function(x,w,h){
+  x.fillStyle="#d2a63f"; x.font="700 62px system-ui"; x.textAlign="center";
+  x.fillText("AUJOURD'HUI — "+yrOf(window.__K_ALLIES ? window.__K_ALLIES.maxY : 2026), w/2, h*.5);
+  x.fillStyle="#ece6da"; x.font="500 34px system-ui";
+  x.fillText("la ligne s'arrête ici ; le temps, non", w/2, h*.85);
+}), 0, 1.85, ZMIN+0.13, 0);
+
+/* ---------- panneau : le fait, sa salle, sa date — et le document autour ---------- */
+var panelEl = document.getElementById("panel");
+function croise(i){
+  var y = EV[i][0], me = brOf(i), out = "";
+  BRINS.forEach(function(k){
+    if (k===me) return;
+    var near = factsByBrin[k].filter(function(ii){ return Math.abs(EV[ii][0]-y) <= 2; });
+    if (near.length){
+      near.slice(0,3).forEach(function(ii){
+        out += '<p class="vx '+k+'"><b><span class="dot '+k+'"></span>'+mEsc(titleOf(ii,k))+'</b><span>'+mEsc(TRACKS[k].name)+' · '+yrLbl(EV[ii][0])+'</span></p>';
+      });
+    } else {
+      out += '<p class="vx '+k+' sil"><b>Aucun fait de ce fil dans un rayon de deux ans.</b><span>'+mEsc(TRACKS[k].name)+'</span></p>';
+    }
+  });
+  return out;
+}
+function openPanel(s){
+  var i = s.i, ev = EV[i], rm = rooms[s.q];
+  var html = '<button class="x" aria-label="Fermer">×</button>'+
+    '<p class="yr">'+yrLbl(ev[0])+' · salle '+(s.q+1)+' sur '+rooms.length+'</p>'+
+    '<h2>'+mEsc(titleOf(i,s.brin))+'</h2>'+
+    '<p class="lane"><span class="dot '+s.brin+'"></span>'+mEsc(TRACKS[s.brin].name)+'</p>'+
+    '<p class="desc">'+mEsc(ev[3])+'</p>'+
+    (divergent(i)?'<span class="divb">≠ lecture incertaine conservée du document</span>':'')+
+    '<div class="voix"><h3>Autour du fait — les autres fils vers '+yrOf(ev[0])+'</h3>'+croise(i)+'</div>'+
+    '<div class="pied"><a href="index-comparatif.html">← Toutes les vues de la frise</a><br>'+
+    'salle '+(s.q+1)+'/'+rooms.length+' — ligne du document · ère « '+mEsc(rm.era.label)+' »</div>';
+  panelEl.innerHTML = html;
+  panelEl.classList.add("open");
+  panelEl.scrollTop = 0;
+  panelEl.querySelector(".x").addEventListener("click", closePanel);
+  panelEl.__key = s.key;
+  var bd = document.getElementById("badge");
+  bd.textContent = yrLbl(ev[0])+" — "+titleOf(i,s.brin);
+  bd.classList.add("show");
+}
+function closePanel(){ panelEl.classList.remove("open"); panelEl.__key=null; document.getElementById("badge").classList.remove("show"); }
+
+/* ---------- stations DOM : Tab dans l'ordre du temps ---------- */
+var stWrap = document.getElementById("stations");
+allStations.forEach(function(s){
+  var b = document.createElement("button");
+  b.textContent = yrLbl(EV[s.i][0])+" — "+titleOf(s.i,s.brin)+" ("+brName(s.brin)+")";
+  b.setAttribute("data-key", s.key);
+  b.addEventListener("focus", function(){ focusStation(s); });
+  stWrap.appendChild(b);
+});
+document.getElementById("skip").addEventListener("click", function(){ var b = stWrap.firstChild; if (b) b.focus(); });
+
+/* ---------- navigateur : les sept ères du document ---------- */
+var navEl = document.getElementById("nav");
+function buildNav(){
+  erasRuns.forEach(function(er, e){
+    var b = document.createElement("button");
+    b.className = "place";
+    b.setAttribute("data-target","e"+e);
+    b.innerHTML = "<b>"+yrOf(er.a)+"–"+yrOf(er.b)+"</b>"+mEsc(er.label);
+    b.addEventListener("click", function(){ teleportEra(e); });
+    navEl.appendChild(b);
+  });
+}
+function eraRunOfQ(q){ for (var e=0;e<erasRuns.length;e++) if (q>=erasRuns[e].q0 && q<=erasRuns[e].q1) return e; return -1; }
+function teleportEra(e){
+  var run = erasRuns[e]; if (!run) return;
+  snapTo({ x:0, z:rooms[run.q0].zt-1.1, yaw:0, pitch:0 });
+  say("Ère · "+run.label+" · "+yrOf(run.a)+"–"+yrOf(run.b)+" — "+(run.q1-run.q0+1)+" fait(s)");
+}
+buildNav();
+var sayT = 0;
+function say(msg){ var s = document.getElementById("say"); s.textContent = msg; s.classList.add("show");
+  clearTimeout(sayT); sayT = setTimeout(function(){ s.classList.remove("show"); }, 3200); }
+
+/* ---------- entrées profondes : ?ev=i (poste du fait) · ?ere=e (seuil d'ère) ---------- */
+function stationForEvent(i){
+  for (var q=0;q<posters.length;q++) if (posters[q].i===i) return posters[q];
+  return null;
+}
+function deepLink(){
+  var pr = new URLSearchParams(location.search);
+  if (pr.has("ere")){ var ej = +pr.get("ere"); if (erasRuns[ej]){ teleportEra(ej); return; } }
+  if (pr.has("ev")){ var i3 = +pr.get("ev"); if (EV[i3]){ var st = stationForEvent(i3); if (st){ focusStation(st, true); return; } } }
+  snapTo({ x:0, z:-2.4, yaw:0, pitch:0 }, true);
+}
+
+/* ---------- marche première personne (loi MESURÉE, prouvée sur K puis L) ---------- */
+function inRect(x,z,r){ return x>=r.x0 && x<=r.x1 && z>=r.z0 && z<=r.z1; }
+function walkable(x,z){
+  if (z > 0.3 || z < ZMIN-0.3) return false;
+  for (var r=0;r<rects.length;r++) if (inRect(x,z,rects[r])) return true;
+  return false;
+}
+function posAt(x,z){
+  if (z <= ZMIN+0.2 && z >= ZMIN-GEO.PART) return { kind:"muraille" };
+  if (z >= ZMIN && z <= ZW_EXIT) return { kind:"sortie" };
+  for (var q=0;q<rooms.length;q++){ var rm = rooms[q];
+    if (z<=rm.zt+0.1 && z>=rm.zb-0.1) return { kind:"salle", q:q, era:eraRunOfQ(q) }; }
+  if (z <= -0.1 && z >= -GEO.HE) return { kind:"entree" };
+  return { kind:"passage" };
+}
+var glide = null;
+function reduced(){ return matchMedia("(prefers-reduced-motion: reduce)").matches; }
+function normYaw(y){ while (y>Math.PI) y-=2*Math.PI; while (y<-Math.PI) y+=2*Math.PI; return y; }
+function snapTo(v, instant){
+  if (instant===undefined) instant = reduced();
+  var ty = normYaw(v.yaw);
+  if (instant){ pxCur=v.x; pzCur=v.z; yaw=ty; pitch=v.pitch; glide=null; return; }
+  glide = { fx:pxCur, fz:pzCur, fy:yaw, fp:pitch, tx:v.x, tz:v.z, ty:ty, tp:v.pitch, t0:performance.now(), ms:380 };
+}
+function focusStation(s, instant){ snapTo(s.view, instant); openPanel(s); }
+var locked = false, keys = {};
+function panelOpen(){ return panelEl.classList.contains("open"); }
+var menuEl = document.getElementById("menu");
+function menuOpen(){ return menuEl.classList.contains("open"); }
+function openMenu(){ var wasLocked = locked;
+  if (locked) document.exitPointerLock();
+  menuEl.__resumeLock = wasLocked;
+  menuEl.classList.add("open"); paintMenu();
+  document.getElementById("mResume").focus();
+}
+function closeMenu(){ menuEl.classList.remove("open");
+  if (menuEl.__resumeLock) lockCanvas(); menuEl.__resumeLock = false; }
+function paintMenu(){
+  [["mSens",OPT.sens],["mSpd",OPT.spd],["mInv",OPT.inv]].forEach(function(g){
+    document.getElementById(g[0]).querySelectorAll("button").forEach(function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-k")===g[1] ? "true" : "false"); }); });
+}
+[["mSens","sens"],["mSpd","spd"],["mInv","inv"]].forEach(function(g){
+  document.getElementById(g[0]).addEventListener("click", function(e){
+    var b = e.target.closest("button"); if (!b) return;
+    OPT[g[1]] = b.getAttribute("data-k"); saveOpts(); paintMenu(); });
+});
+document.getElementById("mResume").addEventListener("click", closeMenu);
+menuEl.addEventListener("click", function(e){ if (e.target===menuEl) closeMenu(); });
+document.addEventListener("keydown", function(e){
+  if (e.key==="Escape"){ if (locked) document.exitPointerLock();
+    if (panelOpen()){ closePanel(); return; }
+    if (menuOpen()){ closeMenu(); return; }
+    var w = document.getElementById("welcome");
+    if (!w.classList.contains("gone")){ w.classList.add("gone"); return; }
+    openMenu(); return; }
+  if (e.key==="?"||e.key==="h"||e.key==="H"){ document.getElementById("welcome").classList.remove("gone"); return; }
+  keys[e.key.toLowerCase()] = true;
+  if (locked && e.key.toLowerCase()==="e" && nearStation && !panelOpen()){ focusStation(nearStation); e.preventDefault(); }
+});
+document.addEventListener("keyup", function(e){ keys[e.key.toLowerCase()] = false; });
+document.addEventListener("mousemove", function(e){
+  if (!locked) return;
+  nudgeLook(e.movementX, e.movementY);
+});
+var OPTS_SENS = { douce:.0015, normale:.0023, rapide:.0034 };
+var OPTS_SPD  = { lente:1.8, normale:2.7, rapide:3.9 };
+var OPT = (function(){ var d = { sens:"normale", spd:"normale", inv:"normal" };
+  try { var s = JSON.parse(localStorage.getItem("ligne-opts-v1") || "{}");
+    if (s && typeof s === "object"){
+      if (OPTS_SENS[s.sens]) d.sens = s.sens;
+      if (OPTS_SPD[s.spd]) d.spd = s.spd;
+      if (s.inv === "inverse") d.inv = "inverse";
+    } } catch(e){}
+  return d; })();
+function saveOpts(){ try { localStorage.setItem("ligne-opts-v1", JSON.stringify(OPT)); } catch(e){} }
+function nudgeLook(dx,dy){
+  var s = OPTS_SENS[OPT.sens] || OPTS_SENS.normale;
+  yaw = normYaw(yaw - dx*s);
+  pitch = mClamp(pitch + (OPT.inv === "inverse" ? 1 : -1)*dy*s, -GEO.PITCH, GEO.PITCH);
+}
+function lockCanvas(){ try { var pr = renderer.domElement.requestPointerLock();
+  if (pr && pr.catch) pr.catch(function(){}); } catch(e){} }
+renderer.domElement.addEventListener("click", function(){ if (!locked && !menuOpen()) lockCanvas(); });
+document.addEventListener("pointerlockchange", function(){
+  locked = document.pointerLockElement === renderer.domElement;
+  document.body.classList.toggle("locked", locked);
+});
+var SPD = 2.7;
+function spdNow(){ return OPTS_SPD[OPT.spd] || SPD; }
+function step(dt){
+  if (locked && !panelOpen() && !glide){
+    var f = (keys["z"]||keys["w"]||keys["arrowup"]?1:0) - (keys["s"]||keys["arrowdown"]?1:0);
+    var r2 = (keys["q"]||keys["a"]?1:0) - (keys["d"]?1:0);
+    if (keys["arrowleft"]) yaw = normYaw(yaw + 1.7*dt);
+    if (keys["arrowright"]) yaw = normYaw(yaw - 1.7*dt);
+    if (f || r2){
+      var fx = -Math.sin(yaw), fz = -Math.cos(yaw);         // loi MESURÉE (yawTable) : avance = (−sin yaw, −cos yaw)
+      var lx = -Math.cos(yaw), lz = Math.sin(yaw);          // gauche (up × avant) — MESURÉ (loi identique K/L)
+      var vx = fx*f + lx*r2, vz = fz*f + lz*r2, n = Math.hypot(vx,vz)||1, d = spdNow()*dt/n;
+      var nx = pxCur + vx*d, nz = pzCur + vz*d;
+      if (walkable(nx, pzCur)) pxCur = nx;
+      if (walkable(pxCur, nz)) pzCur = nz;
+    }
+  }
+  if (glide){
+    var t = Math.min(1, (performance.now()-glide.t0)/glide.ms), e2 = t*t*(3-2*t);
+    pxCur = glide.fx + (glide.tx-glide.fx)*e2; pzCur = glide.fz + (glide.tz-glide.fz)*e2;
+    yaw = normYaw(glide.fy + (glide.ty-glide.fy)*e2); pitch = glide.fp + (glide.tp-glide.fp)*e2;
+    if (t>=1) glide = null;
+  }
+}
+
+/* ---------- affordance E ---------- */
+var nearStation = null;
+var affordEl = document.getElementById("afford");
+function refreshNear(){
+  var best = null, bd = 2.4;
+  for (var q=0;q<allStations.length;q++){ var s = allStations[q];
+    var d = Math.hypot(s.x-pxCur, s.z-pzCur);
+    if (d < bd){ bd = d; best = s; } }
+  nearStation = best;
+  if (best && !panelOpen() && !glide){
+    affordEl.innerHTML = "<kbd>E</kbd> "+mEsc(titleOf(best.i,best.brin));
+    affordEl.style.display = "block";
+  } else affordEl.style.display = "none";
+}
+
+/* ---------- boucle ---------- */
+var last = performance.now(), curPos = "", curEra = -1;
+function frame(now){
+  requestAnimationFrame(frame);
+  var dt = Math.min(.05, (now-last)/1000); last = now;
+  step(dt);
+  cam.position.set(pxCur, GEO.EYE, pzCur);
+  cam.rotation.y = yaw; cam.rotation.x = -pitch;   // repère caméra (stationView) ; loi MESURÉE vue=(−sin yaw,·,−cos yaw)
+  lamp.position.set(pxCur, GEO.EYE+.2, pzCur);
+  renderer.render(scene, cam);
+  refreshNear();
+  var pp = posAt(pxCur, pzCur), pk = pp.kind+":"+(pp.q!==undefined?pp.q:"");
+  if (pk !== curPos){ curPos = pk;
+    var tkey = pp.kind==="salle" && pp.era>=0 ? ("e"+pp.era) : null;
+    Array.prototype.forEach.call(navEl.children, function(b){
+      b.setAttribute("aria-current", tkey && b.getAttribute("data-target")===tkey ? "true" : "false"); });
+    if (initialized){
+      if (pp.kind==="salle" && pp.era !== curEra){ curEra = pp.era; var er = erasRuns[pp.era];
+        if (er) say("Ère · "+er.label+" · "+yrOf(er.a)+"–"+yrOf(er.b)); }
+      else if (pp.kind==="entree") say("Entrée — le document, dans l'ordre du temps");
+      else if (pp.kind==="sortie" || pp.kind==="muraille") say("Aujourd'hui — la ligne s'arrête ici ; le temps, non");
+    } }
+}
+var initialized = false;
+addEventListener("resize", function(){ cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+/* ---------- accueil ---------- */
+var welEl = document.getElementById("welcome");
+document.getElementById("bWalk").addEventListener("click", function(){ welEl.classList.add("gone"); lockCanvas(); });
+document.getElementById("bStations").addEventListener("click", function(){ welEl.classList.add("gone"); var b = stWrap.firstChild; if (b) b.focus(); });
+welEl.addEventListener("click", function(e){ if (e.target===welEl) welEl.classList.add("gone"); });
+
+/* ---------- API de harnais : inventaires, géométrie dérivée, caméra, raycast ---------- */
+window.__ligne = {
+  keys: keys,   // référence vivante — harnais : prouver que les keydown arrivent
+  state: function(){ return { x:pxCur, z:pzCur, yaw:yaw, pitch:pitch, pos:posAt(pxCur,pzCur),
+      locked:!!document.pointerLockElement, gliding:!!glide, reduced:reduced(), panel:panelEl.__key||null,
+      aa:{ msaa:!!(renderer.getContext().getContextAttributes()||{}).antialias, aniso:MAX_ANISO, pxu:PX_UNIT, maxTex:renderer.capabilities.maxTextureSize },
+      menu:menuOpen(), opts:{ sens:OPT.sens, spd:OPT.spd, inv:OPT.inv } }; },
+  geo: GEO, ZMIN: ZMIN, ZW_EXIT: ZW_EXIT,
+  rooms: function(){ return rooms.map(function(r){ return { i:r.i, q:r.q, brin:r.brin, x:r.x, zt:r.zt, zb:r.zb, era:r.era.label }; }); },
+  rects: function(){ return rects.slice(); },
+  necks: function(){ return necks.slice(); },
+  bands: function(){ return bands.map(function(b){ return { q:b.q, era:b.era.label, a:b.era.a, b:b.era.b, z:b.z }; }); },
+  eras: function(){ return erasRuns.map(function(er, e){ return { e:e, label:er.label, a:er.a, b:er.b, q0:er.q0, q1:er.q1, zBand:er.zBand }; }); },
+  posters: function(){ return posters.map(function(p){ return { i:p.i, q:p.q, brin:p.brin, x:p.x, z:p.z, y:p.y, w:p.w, h:p.h, lv:p.lv, key:p.key, year:EV[p.i][0], side:p.side }; }); },
+  counts: function(){
+    var perBrin = {};
+    BRINS.forEach(function(k){ perBrin[k] = { n:factsByBrin[k].length,
+      posters: posters.filter(function(p){ return p.brin===k; }).length }; });
+    return { corpus:EV.length, rooms:rooms.length, posters:posters.length, bands:bands.length,
+      eras:erasRuns.length, perBrin:perBrin,
+      ndiv: EV.reduce(function(s,_,i){ return s+(divergent(i)?1:0); },0) };
+  },
+  fait: function(i){ return { year:EV[i][0], lane:brOf(i), title:titleOf(i,brOf(i)), desc:EV[i][3], div:divergent(i) }; },
+  walkable: walkable, posAt: posAt,
+  stations: function(){ return allStations.map(function(s){ return { key:s.key, i:s.i, q:s.q, brin:s.brin, order:s.order, x:s.x, z:s.z, view:s.view }; }); },
+  focus: function(key, instant){ var s = null;
+    for (var q=0;q<allStations.length;q++) if (allStations[q].key===key) s = allStations[q];
+    if (s) focusStation(s, instant); return !!s; },
+  teleportEra: teleportEra, snapTo: snapTo, nudgeLook: nudgeLook, closePanel: closePanel,
+  forwardHit: function(){ cam.updateMatrixWorld(true); var rc0 = new THREE.Raycaster(); rc0.setFromCamera(new THREE.Vector2(0,0), cam); var d = rc0.ray.direction;
+    var rc = new THREE.Raycaster(cam.position.clone(), d, 0.05, 12);
+    var hit = rc.intersectObjects(hitables, false)[0];
+    return hit ? { kind:hit.object.userData.kind, key:hit.object.userData.key||null, dist:hit.distance }
+               : { miss:true, o:[+cam.position.x.toFixed(2),+cam.position.y.toFixed(2),+cam.position.z.toFixed(2)], d:[+d.x.toFixed(3),+d.y.toFixed(3),+d.z.toFixed(3)], n:hitables.length }; },
+  sceneRef: function(){ return scene; },
+  yawTable: function(){ var sx=cam.rotation.x, sy=cam.rotation.y, rows=[];
+    for (var k=0;k<8;k++){ var yaw2=k*Math.PI/4; var pp=0.0;
+      cam.rotation.y = yaw2; cam.rotation.x = -pp; cam.updateMatrixWorld(true);
+      var rc=new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(0,0), cam);
+      var d=rc.ray.direction; rows.push([+(yaw2/Math.PI).toFixed(2), +d.x.toFixed(2), +d.y.toFixed(2), +d.z.toFixed(2)]); }
+    cam.rotation.x=sx; cam.rotation.y=sy; cam.updateMatrixWorld(true); return rows; },
+  probeRay: function(ox,oy,oz,dx,dy,dz,max){ var rc = new THREE.Raycaster(new THREE.Vector3(ox,oy,oz), new THREE.Vector3(dx,dy,dz).normalize(), 0.02, max||12);
+    var hits = rc.intersectObjects(hitables, false);
+    return hits.slice(0,3).map(function(h){ return { key:h.object.userData.key||h.object.name||"?", dist:+h.distance.toFixed(2), at:[+h.point.x.toFixed(2),+h.point.y.toFixed(2),+h.point.z.toFixed(2)] }; }); },
+  rayHit: function(nx,ny){ cam.updateMatrixWorld(true); var rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(nx,ny), cam);
+    var hit = rc.intersectObjects(hitables, false)[0];
+    return hit ? { kind:hit.object.userData.kind, i:hit.object.userData.i===null?null:hit.object.userData.i,
+      brin:hit.object.userData.brin||null, key:hit.object.userData.key||null, dist:hit.distance } : null; },
+  panel: function(){ var a = panelEl.querySelector(".pied a");
+    return { open:panelEl.classList.contains("open"), key:panelEl.__key||null, backHref: a ? a.getAttribute("href") : null }; }
+};
+
+/* ---------- premier rendu, puis entrées profondes ---------- */
+deepLink();
+initialized = true;
+requestAnimationFrame(frame);
+
+} catch (err) {
+  console.error(err);
+  fallbackOn();
+}
+})();
+</script>
+<!-- BEGIN commun:frise-outils -->
+<nav class="frise-outils" aria-label="Navigation vers le kit">
+  <a href="../rapport/rapport_FR.html">← Kit pédagogique</a>
+  <a href="index-comparatif.html">Comparer les vues</a>
+</nav>
+<style>
+  .frise-outils{display:flex;flex-wrap:wrap;gap:4px 16px;background:var(--card,#fff);border-top:1px solid var(--border,#ccc);padding:9px 16px 0;font-size:12px}
+  .frise-outils a{color:var(--accent,#9a511c);text-decoration:none}
+  .frise-outils a:hover{text-decoration:underline}
+</style>
+<!-- END commun:frise-outils -->
+<!-- BEGIN commun:pied -->
+<footer class="pied-commun">
+  <p><b>Outil pédagogique Israël–Palestine</b> · réalisé par le GT (Groupe de travail) · Licence <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr">CC BY-NC-SA 4.0</a></p>
+  <p>Dernière mise à jour de cette page : <time datetime="2026-11-30">30 novembre 2026</time> · <a href="../rapport/NOUVEAUTES.html">Nouveautés du kit</a> · Dépôt : <a href="https://github.com/Coualafool/GT_conflits">github.com/Coualafool/GT_conflits</a></p>
+</footer>
+<style>
+  .pied-commun{max-width:var(--maxw,880px);margin:64px auto 0;padding:16px 22px 48px;border-top:1px solid var(--border);color:var(--faint);font-size:12.5px;line-height:1.7}
+  .pied-commun p{margin:3px 0}
+  .pied-commun a{color:var(--muted)}
+  .pied-commun a:hover{color:var(--ink)}
+</style>
+
+<style>
+  /* pied compact (pages-frise -- inject_common.py) */
+  .pied-commun{border-top:0;margin:0;padding:3px 16px 9px;font-size:12px;line-height:1.5;color:var(--muted,#555);background:var(--card,#fff)}
+  .pied-commun p{display:inline}
+  .pied-commun p+p::before{content:" · "}
+</style>
+<!-- END commun:pied -->
+</body>
+</html>
