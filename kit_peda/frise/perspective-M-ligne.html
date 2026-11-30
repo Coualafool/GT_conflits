@@ -262,6 +262,10 @@ var rooms = [], posters = [], rects = [], necks = [], bands = [], erasRuns = [];
   rects.push({ x0:-hw+0.3, x1:hw-0.3, z0:-GEO.HE+0.15, z1:-0.1-0.25, kind:"hall", hall:"entree" });
   rects.push({ x0:-GEO.DOORW, x1:GEO.DOORW, z0:-GEO.HE-GEO.PART, z1:-GEO.HE+GEO.PART, kind:"door", hall:"entree" });
   var zt = -GEO.HE - GEO.NK;
+  /* BOYAU D'ENTRÉE (gate M5a 2026-11-30 : son absence laissait 1,20 m de plancher mort entre le
+     pont de la porte du hall et celui de la salle 0 — première salle inaccessible à pied). */
+  necks.push({ z0:zt+0.15, z1:-GEO.HE-0.15, q:-1, entree:true });
+  rects.push({ x0:-GEO.DOORW, x1:GEO.DOORW, z0:zt+0.15, z1:-GEO.HE-0.15, kind:"neck", q:-1, entree:true });
   var prevEra = null;
   for (q=0;q<order.length;q++){
     i = order[q];
