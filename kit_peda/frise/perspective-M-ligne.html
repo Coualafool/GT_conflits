@@ -392,7 +392,8 @@ rooms.forEach(roomWalls);
 /* boyaux : murs courts entre deux salles (visuel — la marche est gardée par les rectangles) */
 necks.forEach(function(nk){
   var d = nk.z1 - nk.z0;
-  [-1.0, 1.0].forEach(function(xw) { box(0.2, GEO.WALLH, d, xw, GEO.WALLH/2, (nk.z0+nk.z1)/2, mPart); });
+  // murs aux JOINTS exacts de l'embrasement : face interne à x=±DOORW (pas de jouée saillante dans l'ouverture)
+  [-1.0, 1.0].forEach(function(xw) { box(0.2, GEO.WALLH, d, xw*(GEO.DOORW+0.1), GEO.WALLH/2, (nk.z0+nk.z1)/2, mPart); });
 });
 
 /* rails de sol colorés : la couleur, c'est le FIL du document qui parle dans cette salle */

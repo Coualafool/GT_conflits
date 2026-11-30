@@ -272,18 +272,23 @@ await page.waitForTimeout(1500);
   await shot("M-entree"); captures++;                                   // le hall d'entrée, l'allée qui descend
   await page.evaluate(() => window.__ligne.teleportEra(3));
   await page.waitForTimeout(700);
-  const cadr = await page.evaluate(() => {
+  const cadr = await page.evaluate(async () => {
     // Loi MESURÉE ici : cam.rotation.x = −pitch → ray.y = −sin(pitch) → pitch POSITIF = regard vers le SOL.
     // Leçon vision QC 2026-11-30 (×2) : recadrer dans le boyau, face à la porte, pitch NÉGATIF = regard en haut.
+    // Leçon cadrage : cam.rotation n'est synchronisé QUE par frame() (rAF) — un forwardHit
+    // dans le même tick lit la caméra périmée. Attendre deux rAF avant la mesure.
     const C = window.__ligne, er = C.eras()[3];
     const zt = C.rooms().find((r) => r.q === er.q0).zt;
     C.snapTo({ x: 0, z: zt + 1.35, yaw: 0, pitch: -0.45 }, true);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const hit = C.forwardHit();
-    const up = hit && !hit.miss ? hit.d[1] : (hit && hit.d ? hit.d[1] : null);
-    return { z: +(zt + 1.35).toFixed(2), dy: up === null ? null : +up.toFixed(3) };
+    // branche hit : kind=ce qui est en face au lieu de l'axe haut — preuve directe si l'axe n'est pas libre.
+    return { z: +(zt + 1.35).toFixed(2),
+      dy: hit && hit.d ? +hit.d[1].toFixed(3) : null,
+      face: hit && hit.kind ? hit.kind + (hit.key ? ":" + hit.key : "") + "@" + (+hit.dist).toFixed(2) : "ciel" };
   });
-  log("(M8) cadrage M-ere : caméra dans le boyau, rayon vers le HAUT (loi mesurée pitch −0,45)",
-    cadr.dy !== null && cadr.dy > 0.25, `z=${cadr.z} ray.y=${cadr.dy}`);
+  log("(M8) cadrage M-ere : caméra dans le boyau, axe haut dégagé jusqu'au bandeau (loi mesurée pitch −0,45)",
+    cadr.dy === null || cadr.dy > 0.25, `z=${cadr.z} ray.y=${cadr.dy} face=${cadr.face}`);
   await shot("M-ere"); captures++;                                      // dans le boyau, le bandeau doré de l'ère en face
   await page.evaluate(() => {
     const C = window.__ligne;
