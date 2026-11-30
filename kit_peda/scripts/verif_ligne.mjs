@@ -272,7 +272,14 @@ await page.waitForTimeout(1500);
   await shot("M-entree"); captures++;                                   // le hall d'entrée, l'allée qui descend
   await page.evaluate(() => window.__ligne.teleportEra(3));
   await page.waitForTimeout(700);
-  await shot("M-ere"); captures++;                                      // debout dans une ère, son bandeau doré
+  await page.evaluate(() => {
+    // LE BANDEAU D'ÈRE EST DERRIÈRE LA CAMÉRA après teleportEra (on atterrit DANS la salle) —
+    // leçon vision QC 2026-11-30 : recadrer dans le boyau, face à la porte et à son bandeau doré.
+    const C = window.__ligne, er = C.eras()[3];
+    const zt = C.rooms().find((r) => r.q === er.q0).zt;
+    C.snapTo({ x: 0, z: zt + 1.35, yaw: 0, pitch: 0.45 }, true);
+  });
+  await shot("M-ere"); captures++;                                      // dans le boyau, le bandeau doré de l'ère en face
   await page.evaluate(() => {
     const C = window.__ligne;
     const p = C.posters()[8];
