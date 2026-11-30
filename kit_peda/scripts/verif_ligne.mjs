@@ -272,13 +272,18 @@ await page.waitForTimeout(1500);
   await shot("M-entree"); captures++;                                   // le hall d'entrée, l'allée qui descend
   await page.evaluate(() => window.__ligne.teleportEra(3));
   await page.waitForTimeout(700);
-  await page.evaluate(() => {
-    // LE BANDEAU D'ÈRE EST DERRIÈRE LA CAMÉRA après teleportEra (on atterrit DANS la salle) —
-    // leçon vision QC 2026-11-30 : recadrer dans le boyau, face à la porte et à son bandeau doré.
+  const cadr = await page.evaluate(() => {
+    // Loi MESURÉE ici : cam.rotation.x = −pitch → ray.y = −sin(pitch) → pitch POSITIF = regard vers le SOL.
+    // Leçon vision QC 2026-11-30 (×2) : recadrer dans le boyau, face à la porte, pitch NÉGATIF = regard en haut.
     const C = window.__ligne, er = C.eras()[3];
     const zt = C.rooms().find((r) => r.q === er.q0).zt;
-    C.snapTo({ x: 0, z: zt + 1.35, yaw: 0, pitch: 0.45 }, true);
+    C.snapTo({ x: 0, z: zt + 1.35, yaw: 0, pitch: -0.45 }, true);
+    const hit = C.forwardHit();
+    const up = hit && !hit.miss ? hit.d[1] : (hit && hit.d ? hit.d[1] : null);
+    return { z: +(zt + 1.35).toFixed(2), dy: up === null ? null : +up.toFixed(3) };
   });
+  log("(M8) cadrage M-ere : caméra dans le boyau, rayon vers le HAUT (loi mesurée pitch −0,45)",
+    cadr.dy !== null && cadr.dy > 0.25, `z=${cadr.z} ray.y=${cadr.dy}`);
   await shot("M-ere"); captures++;                                      // dans le boyau, le bandeau doré de l'ère en face
   await page.evaluate(() => {
     const C = window.__ligne;
