@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Le Musée des récits — marcher dans les trois récits</title>
+<title>Le Musée des récits — marcher dans les quatre récits</title>
 <style>
 :root{
   --bg:#0f0b07; --card:#191410; --ink:#ece6da; --muted:#a59a8c; --faint:#9a9082;
   --border:#3a3122; --gold:#d2a63f;
-  --pal:#2e7d5b; --isr:#2f6f9e; --occ:#8a5a3c;
-  --palT:#7ed3ab; --isrT:#8ec6ee; --occT:#e2a979;
+  --pal:#2e7d5b; --isr:#2f6f9e; --occ:#8a5a3c; --ter:#8a6b2f;
+  --palT:#7ed3ab; --isrT:#8ec6ee; --occT:#e2a979; --terT:#e8b45c;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -169,15 +169,17 @@ body.locked #hBack{opacity:.35}   /* en marche, la souris est captif du canvas :
 
 <div id="welcome">
   <div class="box">
-    <h1>Le Musée des récits</h1>
-    <p class="lead">Sept salles d’époque, un corpus de 93 faits, trois façons de les raconter.
-      Sur les murs : les affiches de chaque récit. Les faits qu’un récit <em>se tait</em> sont couverts d’un rideau.
-      Les faits disputés, aux vitrines du centre.</p>
+    <h1>Le Musée des récits — quatre parois</h1>
+    <p class="lead">Sept salles d’époque, 91 faits, quatre récits. Chaque fait n’appartient
+      qu’à un brin : son affiche ne pend que sur <em>la</em> paroi de ce brin. Aux sept
+      places dorées, les brins qui n’ont rien à dire y laissent un <em>rideau</em> — le seul
+      silence que le corpus revendique. Les faits disputés ([?]/[!]) vivent aux vitrines du centre.</p>
     <div class="gram">
-      <span><i class="d" style="background:var(--pal)"></i>mur de gauche — récit palestinien</span>
-      <span><i class="d" style="background:var(--isr)"></i>mur de droite — récit israélien</span>
+      <span><i class="d" style="background:var(--pal)"></i>mur de gauche — palestinien</span>
+      <span><i class="d" style="background:var(--isr)"></i>mur de droite — israélien</span>
+      <span><i class="d" style="background:var(--ter)"></i>paroi d’entrée — le territoire</span>
       <span><i class="d" style="background:var(--occ)"></i>mur du fond — vue occidentale</span>
-      <span><i class="d" style="background:var(--gold)"></i>vitrines — faits à trois voix</span>
+      <span><i class="d" style="background:var(--gold)"></i>vitrines — faits disputés</span>
     </div>
     <div class="btns">
       <button id="bWalk" class="go">Marcher dans le musée (souris verrouillée)</button>
@@ -201,9 +203,8 @@ body.locked #hBack{opacity:.35}   /* en marche, la souris est captif du canvas :
 </div>
 
 <script src="vendor/three.bundle.js"></script>
-<script src="poc-data.js"></script>
-<script src="poc-perspectives.js"></script>
-<script src="poc-media.js"></script>
+<script src="perspective-I2-data.js"></script>
+<script src="perspective-K-data.js"></script>
 <script src="props-musee.data.js"></script>
 <script>
 /* Le Musée des récits — salles 3D marchables (three.js vendorisé ; feuille de décision interne/FRISE-MUSEE-DECISIONS).
@@ -226,7 +227,7 @@ var NROOM = ERAS.length;
 var FARZ = -(NROOM-1)*STEP - GEO.DEPTH - GEO.PART;    // paroi du fond du musée
 
 /* ---------- couleurs des couloirs (teintes claires pour le sombre du musée) ---------- */
-var LANE = { pal:{t:"#7ed3ab"}, isr:{t:"#8ec6ee"}, occ:{t:"#e2a979"} };
+var LANE = { pal:{t:"#7ed3ab"}, isr:{t:"#8ec6ee"}, occ:{t:"#e2a979"}, ter:{t:"#e8b45c"} };
 var GOLD = "#d2a63f";
 var WALLC = 0x2d2820, PARTC = 0x322c24, FLOORC = 0x1a1611, CEILC = 0x120e0a, BG = 0x0f0b07;
 
@@ -244,7 +245,7 @@ function yrLbl(y){ return String(yrOf(y)) + " · " + MONTHS[mthOf(y)]; }
    Les rideaux courent du sol au-dessus des deux rangées : leur largeur bloque le créneau des deux côtés. */
 /*__LAYOUT_START__*/
 function backFace(k){ return k===NROOM-1 ? -((NROOM-1)*(GEO.DEPTH+GEO.PART)) - GEO.DEPTH - GEO.PART + 0.1 : roomRange(k).z1; }  // face réelle du mur du fond : la dernière salle touche la paroi extérieure (face = FARZ+.1), les autres la cloison (face = z1)
-var PW = { pal:{w2:.9,h2:.63,w1:.68,h1:.47}, isr:{w2:.9,h2:.63,w1:.68,h1:.47}, occ:{w2:.86,h2:.6,w1:.66,h1:.45} };
+var PW = { pal:{w2:.9,h2:.63,w1:.68,h1:.47}, isr:{w2:.9,h2:.63,w1:.68,h1:.47}, occ:{w2:.86,h2:.6,w1:.66,h1:.45}, ter:{w2:.9,h2:.63,w1:.68,h1:.47} };
 var CW = 0.95, CH = 2.3;                      // rideau : couverture physique de l'emplacement vide
 var YA = 1.58, YB = 2.3;                      // A à hauteur d'yeux, B au-dessus ; bas du plus grand = 1,20 m
 function pushTrack(items, U, gap){           // pousse 1D année→position, ordre préservé, dans [-U, U]
@@ -335,35 +336,77 @@ function layoutLane(items, U, doorHalf){      // une paroi de récit : rideaux d
   return items;
 }
 var posters = [], curtains = [], cases = [];
+var PLAZAS = (window.__K_ALLIES && window.__K_ALLIES.plazas) || [];
+function plazaFor(i){ for (var j=0;j<PLAZAS.length;j++){ var p=PLAZAS[j]; if (EV[i][0]>=p.y0 && EV[i][0]<=p.y1) return j; } return -1; }
+/* chapeau récrit : l'événement n'appartient qu'à SON brin (EV[i][1]) — il ne se pend
+   qu'à LA paroi de son brin. Une place (K) est un moment commun : ses faits restent sur
+   la paroi de leur brin ; tout brin ABSENT de la fenêtre y pend son rideau — c'est LE
+   seul silence que le corpus revendique. La densité par paroi est faible (16/28/30/17
+   faits au total répartis sur 7 salles), donc chaque salle pose ses items sans déborder. */
+var byBrin = { pal: new Array(NROOM), isr: new Array(NROOM), occ: new Array(NROOM), ter: new Array(NROOM) };
+for (var b0=0;b0<NROOM;b0++) for (var bkey in byBrin) byBrin[bkey][b0] = [];
 for (var rk=0; rk<NROOM; rk++){
-  var era = ERAS[rk], rr = roomRange(rk);
-  var inRoom = []; for (var ei=0; ei<EV.length; ei++){ var yy = EV[ei][0]; if (yy>=era.a && yy<era.b) inRoom.push(ei); }
-  var byLane = { pal:[], isr:[], occ:[] };
-  for (var q=0;q<inRoom.length;q++){
-    var i2 = inRoom[q];
-    for (var ki=0; ki<PERS_KEYS.length; ki++){ (function(k){
-      var lv = lvOf(i2,k);
-      byLane[k].push({ i:i2, kind: lv>0 ? "poster" : "curtain", lv:lv,
-        year:EV[i2][0], a:era.a, b:era.b, w:0, w0: lv>0 ? (lv===2?PW[k].w2:PW[k].w1) : CW, room:rk });
-    })(PERS_KEYS[ki]); }
-    if (divergent(i2)) cases.push({ i:i2, kind:"case", year:EV[i2][0], a:era.a, b:era.b, w:.62, w0:.62, room:rk });
+  var era = ERAS[rk];
+  for (var ei=0; ei<EV.length; ei++){
+    var yy = EV[ei][0]; if (yy < era.a || yy >= era.b) continue;
+    var brin = TRACK_KEYS[EV[ei][1]];
+    byBrin[brin][rk].push({ i:ei, kind:"poster", lv:lvOf(ei, brin), plaza:plazaFor(ei), year:yy, a:era.a, b:era.b, w:0,
+      w0: (lvOf(ei, brin)===2 ? PW[brin].w2 : PW[brin].w1), room:rk });
+    if (divergent(ei)) cases.push({ i:ei, kind:"case", year:yy, a:era.a, b:era.b, w:.62, w0:.62, room:rk });
   }
-  layoutLane(byLane.pal, GEO.U); layoutLane(byLane.isr, GEO.U); layoutLane(byLane.occ, GEO.OCCU, rk < NROOM-1 ? GEO.DOOR/2 : 0);
-  var mapZ = function(it){ return rr.z0 - (it.x + GEO.U)/(2*GEO.U) * GEO.DEPTH; };   // avant→fond, années qui avancent
-  var occF = backFace(rk);                                                            // z du mur du fond réel (cloison = z1 ; dernière salle = paroi extérieure)
-  var yOf = function(p){ return p.row===1 ? YA : YB; };
-  byLane.pal.forEach(function(it){
-    if (it.kind==="poster") posters.push({ kind:"poster", i:it.i, lane:"pal", room:rk, x:-(GEO.HALF-.12), z:mapZ(it), y:yOf(it), lv:it.lv,
-      w:it.w, h: (it.lv===2?PW.pal.h2:PW.pal.h1)*it.scale, rotY: Math.PI/2, target:it.target, row:it.row, scale:it.scale });
-    else curtains.push({ kind:"curtain", i:it.i, lane:"pal", room:rk, x:-(GEO.HALF-.15), z:mapZ(it), y:CH/2+.14, rotY: Math.PI/2, w:it.w }); });
-  byLane.isr.forEach(function(it){
-    if (it.kind==="poster") posters.push({ kind:"poster", i:it.i, lane:"isr", room:rk, x:(GEO.HALF-.12), z:mapZ(it), y:yOf(it), lv:it.lv,
-      w:it.w, h: (it.lv===2?PW.isr.h2:PW.isr.h1)*it.scale, rotY: -Math.PI/2, target:it.target, row:it.row, scale:it.scale });
-    else curtains.push({ kind:"curtain", i:it.i, lane:"isr", room:rk, x:(GEO.HALF-.15), z:mapZ(it), y:CH/2+.14, rotY: -Math.PI/2, w:it.w }); });
-  byLane.occ.forEach(function(it){
-    if (it.kind==="poster") posters.push({ kind:"poster", i:it.i, lane:"occ", room:rk, x:it.x, z: occF+.09, y:yOf(it), lv:it.lv,
-      w:it.w, h: (it.lv===2?PW.occ.h2:PW.occ.h1)*it.scale, rotY: 0, target:it.target, row:it.row, scale:it.scale });
-    else curtains.push({ kind:"curtain", i:it.i, lane:"occ", room:rk, x: mClamp(it.x,-GEO.OCCU,GEO.OCCU), z: occF+.05, y:CH/2+.14, rotY: 0, w:it.w }); });
+  PLAZAS.forEach(function(p, jj){                                    // rideaux de place : brins absents de la fenêtre
+    if (p.y1 <= era.a || p.y0 >= era.b) return;
+    var midY = (p.y0 + p.y1)/2;
+    if (midY < era.a || midY >= era.b) return;                       // cœur dans une autre salle
+    var inBrin = {}; p.ids.forEach(function(i){ inBrin[TRACK_KEYS[EV[i][1]]] = true; });
+    var yearB = Math.max(era.a, Math.min(midY, era.b - 1e-9));
+    TRACK_KEYS.forEach(function(k){
+      if (inBrin[k]) return;
+      byBrin[k][rk].push({ kind:"curtain", lane:k, room:rk, plaza:jj, i:null,
+        year: yearB, a:era.a, b:era.b, w:0, w0:CW });
+    });
+  });
+}
+/* chaque salle : affiches et rideaux d'un brin posés sur SA paroi, deux rangées en
+   quinconce, garde des cloisons, ordre-année — layoutLane (même code que J, éprouvé). */
+var WALL_POS = { pal:{plane:'side', s:-1}, isr:{plane:'side', s:+1}, occ:{plane:'far'}, ter:{plane:'near'} };
+for (var rk2=0; rk2<NROOM; rk2++){
+  for (var kk in byBrin){
+    var items = byBrin[kk][rk2];
+    if (!items.length) continue;
+    var isSide = WALL_POS[kk].plane === "side";
+    var U = isSide ? GEO.U : GEO.OCCU;
+    var hasDoor = kk === "occ" ? (rk2 !== NROOM-1) : 0;              // occ : portes entre salles, pas sur la paroi arrière extérieure ; ter : paroi d'entrée pleine
+    layoutLane(items, U, hasDoor ? GEO.DOOR/2 : 0);
+    var yOf = function(p){ return p.row===1 ? YA : YB; };
+    items.forEach(function(it){
+      var zz;
+      if (isSide){
+        zz = roomRange(rk2).z0 - (it.x + U)/(2*U) * GEO.DEPTH;
+        var wx = WALL_POS[kk].s === -1 ? -(GEO.HALF-.12) : (GEO.HALF-.12);
+        if (it.kind === "poster")
+          posters.push({ kind:"poster", i:it.i, lane:kk, room:rk2, plaza:it.plaza, x:wx, z:zz, y:yOf(it), lv:it.lv,
+            w:it.w, h:(it.lv===2?PW[kk].h2:PW[kk].h1)*it.scale,
+            rotY: WALL_POS[kk].s === -1 ? Math.PI/2 : -Math.PI/2, target:it.target, row:it.row, scale:it.scale });
+        else
+          curtains.push({ kind:"curtain", lane:kk, room:rk2, plaza:it.plaza, i:null,
+            x: WALL_POS[kk].s === -1 ? -(GEO.HALF-.15) : (GEO.HALF-.15), z:zz, y:CH/2+.14,
+            rotY: WALL_POS[kk].s === -1 ? Math.PI/2 : -Math.PI/2, w:it.w, year:it.year });
+      } else {
+        var wx2 = mClamp(it.x, -U + .3, U - .3);
+        zz = kk === "occ" ? backFace(rk2)+.09 : (rk2===0 ? .1 : roomRange(rk2).z0 - .09);
+        if (it.kind === "poster")
+          posters.push({ kind:"poster", i:it.i, lane:kk, room:rk2, plaza:it.plaza, x:wx2, z:zz, y:yOf(it), lv:it.lv,
+            w:it.w, h:(it.lv===2?PW[kk].h2:PW[kk].h1)*it.scale,
+            rotY: kk === "occ" ? 0 : Math.PI, target:it.target, row:it.row, scale:it.scale });
+        else
+          curtains.push({ kind:"curtain", lane:kk, room:rk2, plaza:it.plaza, i:null,
+            x: mClamp(it.x, -U + .5, U - .5),
+            z: kk === "occ" ? backFace(rk2)+.05 : (rk2===0 ? .12 : roomRange(rk2).z0 - .05),
+            y:CH/2+.14, rotY: kk === "occ" ? 0 : Math.PI, w:it.w, year:it.year });
+      }
+    });
+  }
 }
 /* vitrines : DEUX colonnes alternées (x = ±0,95) de part et d'autre de l'allée centrale, par salle,
    position-année sur l'axe z, garde de 1,8 m aux deux parois — 10 vitrines max/salle tiennent ainsi largement */
@@ -529,6 +572,7 @@ function posterTex(p){
 }
 function curtainTex(c){
   var tint = LANE[c.lane].t;
+  var lbl = c.plaza >= 0 && PLAZAS[c.plaza] ? PLAZAS[c.plaza].label : ("place · "+yrOf(c.year));
   return tex(192,448,function(x,w,h){
     x.fillStyle="#1c1712"; x.fillRect(0,0,w,h);
     for (var f=0; f<6; f++){ var g=x.createLinearGradient(f*w/6,0,(f+1)*w/6,0);
@@ -536,9 +580,12 @@ function curtainTex(c){
       x.fillStyle=g; x.fillRect(f*w/6,0,w/6,h); }
     x.fillStyle=PERS[c.lane].c; x.fillRect(0,h*.935,w,h*.03);
     x.fillStyle=tint; x.font="700 30px system-ui"; x.textAlign="center";
-    x.fillText(String(yrOf(EV[c.i][0])), w/2, h*.11);
+    x.fillText(String(yrOf(c.year)), w/2, h*.11);
     x.fillStyle="rgba(236,230,218,.55)"; x.font="500 17px system-ui";
     x.fillText("rideau du silence", w/2, h*.17);
+    x.font="500 12px system-ui";
+    var lines = wrap2(x, lbl, w-16, 5);
+    for (var q=0;q<lines.length;q++) x.fillText(lines[q], w/2, h*.28+q*13);
   });
 }
 function labelPlane(wpx,hpx,mw,texObj,x,y,z,rotY){
@@ -577,22 +624,17 @@ cases.forEach(function(v){
   var ped = new THREE.Mesh(new THREE.BoxGeometry(.66,.95,.5), mat(0x2a231a)); ped.position.y=.475; g.add(ped);
   var railG = new THREE.Mesh(new THREE.BoxGeometry(.7,.028,.54), mGold); railG.position.y=1.5; g.add(railG);
   var gl = new THREE.Mesh(new THREE.BoxGeometry(.6,.52,.44), mGlass); gl.position.y=1.24; gl.renderOrder=6; g.add(gl);
-  /* plaque unique en façade du socle — les trois voix LISTÉES (trois plans obliques se
-     chevauchaient vus de face : idiom musée = un cartel lisible depuis le poste) */
+  /* plaque unique en façade du socle — le fait disputé, un cartel lisible depuis le poste */
   var tt = tex(512*K_TEX,384*K_TEX,function(x,w,h){
     x.fillStyle="#17130e"; x.fillRect(0,0,w,h);
     x.fillStyle="#a89c8c"; x.font="700 18px system-ui";
-    x.fillText("DÉSACCORD — TROIS RÉCITS", 16, 34);
-    var yy = 78;
-    PERS_KEYS.forEach(function(k){
-      var told = lvOf(v.i,k)>0;
-      x.fillStyle = told ? LANE[k].t : "#787f89"; x.font="700 21px system-ui";
-      x.fillText(PERS[k].short + (told ? "" : " · non raconté"), 16, yy); yy += 28;
-      x.fillStyle="#ece6da"; x.font="600 20px system-ui";
-      var lines = wrap2(x, titleOf(v.i,k), w-32, 2);
-      for (var q=0;q<lines.length;q++){ x.fillText(lines[q], 26, yy); yy += 25; }
-      yy += 8;
-    });
+    x.fillText("FAIT DISPUTÉ — LE DOCUMENT HÉSITE ([?]/[!])", 16, 34);
+    var kk0 = TRACK_KEYS[EV[v.i][1]];
+    x.fillStyle = LANE[kk0].t; x.font="700 21px system-ui";
+    x.fillText(PERS[kk0].short + " · l'affiche du brin", 16, 72);
+    x.fillStyle="#ece6da"; x.font="600 20px system-ui";
+    var lines = wrap2(x, titleOf(v.i, kk0), w-32, 3);
+    for (var q=0;q<lines.length;q++){ x.fillText(lines[q], 26, 100+q*25); }
   });
   var pl = new THREE.Mesh(new THREE.PlaneGeometry(.56,.42), new THREE.MeshBasicMaterial({ map:tt }));
   pl.position.set(0, .62, .2515); g.add(pl);
@@ -658,7 +700,7 @@ for (var tk=0; tk<NROOM; tk++){
     x.fillText(tera.label+" · "+tera.a+"–"+Math.floor(tera.b), w/2, h*.66);
   }), 0, 2.78, tk===0 ? .07 : tr.z0-.03, Math.PI);
   PERS_KEYS.forEach(function(k){
-    var subs = PERS[k].eras.filter(function(e){ return e.a<tera.b && e.b>tera.a; }).map(function(e){ return e.label; });
+    var subs = (typeof ERAS_DOC !== "undefined" && ERAS_DOC[k]) ? ERAS_DOC[k].filter(function(e){ return e.a<tera.b && e.b>tera.a; }).map(function(e){ return e.label; }) : [];
     if (!subs.length) return;
     var t = tex(1024*K_TEX,72*K_TEX,function(x,w,h){
       x.fillStyle = LANE[k].t; x.font="700 34px system-ui"; x.textAlign="center";
@@ -666,14 +708,16 @@ for (var tk=0; tk<NROOM; tk++){
     });
     if (k==="pal") labelPlane(1024,72, 6.4, t, -GEO.HALF+.13, 2.86, (tr.z0+tr.z1)/2, Math.PI/2);
     else if (k==="isr") labelPlane(1024,72, 6.4, t, GEO.HALF-.13, 2.86, (tr.z0+tr.z1)/2, -Math.PI/2);
+    else if (k==="ter") labelPlane(1024,72, 5.6, t, 0, 2.93, tk===0 ? .32 : tr.z0-.06, Math.PI);   // paroi d'entrée, face au visiteur
     else labelPlane(1024,72, 5.6, t, 0, 2.93, backFace(tk)+.06, 0);   // au-dessus de la rangée haute du mur du fond
   });
 }
 
 /* ---------- stations : posters, rideaux et vitrines, dans l'ordre de marche (gauche → fond → vitrines → droite) ---------- */
-function keyOf(kind,i,lane){ return kind==="poster" ? ("p"+i+"-"+lane) : kind==="curtain" ? ("c"+i+"-"+lane) : ("v"+i); }
+/* de face FORMAT : affiches et rideaux maillés + rails de sol = grammaire apprise une fois */
+function keyOf(kind,i,lane,plaza){ return kind==="poster" ? ("p"+i+"-"+lane) : kind==="curtain" ? ("c"+plaza+"-"+lane) : ("v"+i); }
 posters.forEach(function(p){ p.key = keyOf("poster",p.i,p.lane); });
-curtains.forEach(function(c){ c.key = keyOf("curtain",c.i,c.lane); });
+curtains.forEach(function(c){ c.key = keyOf("curtain",c.i,c.lane,c.plaza); });
 cases.forEach(function(v){ v.key = keyOf("case",v.i); });
 var allStations = [];
 for (var vk=0; vk<NROOM; vk++){
@@ -681,7 +725,7 @@ for (var vk=0; vk<NROOM; vk++){
     .sort(function(a,b){ return wallRank(a)-wallRank(b) || b.z-a.z; });   // z décroissant = avancer dans le couloir
   grp.forEach(function(s){ allStations.push(s); });
 }
-function wallRank(s){ return s.lane==="pal" ? 0 : s.lane==="occ" ? 1 : s.kind==="case" ? 2 : 3; }
+function wallRank(s){ return s.lane==="pal" ? 0 : s.lane==="occ" ? 1 : s.kind==="case" ? 2 : s.lane==="ter" ? 3 : 4; }
 allStations.forEach(function(s, si){ s.order = si; s.view = stationView(s); });
 /* point de vue d'un poste : à 2 m du support, face à lui. yaw 0 = plein couloir (-Z) ; forward = (-sin yaw, -cos yaw). */
 function stationView(s){
@@ -689,6 +733,7 @@ function stationView(s){
     return { x:s.x*0.25, z:s.z+1.35, yaw: Math.atan2(-vdx, 1.35), pitch: -Math.atan2(1.62-1.05, vgd) }; }
   if (s.lane==="pal") return { x:-(GEO.HALF-2.0), z:s.z, yaw: Math.PI/2, pitch: s.y>2 ? .18 : 0 };   // face au mur gauche
   if (s.lane==="isr") return { x:(GEO.HALF-2.0), z:s.z, yaw:-Math.PI/2, pitch: s.y>2 ? .18 : 0 };
+  if (s.lane==="ter") return { x:s.x, z:s.z-2.0, yaw:Math.PI, pitch: s.y>2 ? .18 : (s.kind==="curtain" ? .04 : 0) }; // face au mur d'entrée
   return { x:s.x, z:s.z+2.0, yaw:0, pitch: s.y>2 ? .18 : (s.kind==="curtain" ? .04 : 0) };          // face au mur du fond
 }
 
@@ -706,47 +751,45 @@ function focusStation(s, instant){ snapTo(s.view, instant); openPanel(s); }
 function roomAt(z){ for (var k=0;k<NROOM;k++){ var r = roomRange(k);
   if (z <= r.z0+1e-3 && z >= r.z1-GEO.PART-1e-3) return k; } return z>0?0:NROOM-1; }
 
-/* ---------- panneau : fait neutre d'abord, puis les trois voix aux couleurs des couloirs (doctrine H) ---------- */
+/* ---------- panneau : le fait neutre d'abord, puis le brin qui le raconte (doctrine H adaptée au corpus 4-voix où chaque fait n'a qu'UN brin) ---------- */
 var panelEl = document.getElementById("panel");
-function voixBlock(i){
-  var out = "";
-  PERS_KEYS.forEach(function(k){
-    var lv = lvOf(i,k);
-    if (lv>0) out += '<p class="vx '+k+'"><b><span class="dot '+k+'"></span>'+mEsc(titleOf(i,k))+'</b><span>'+PERS[k].name+' · '+(lv===2?"récit central":"second plan")+'</span></p>';
-    else out += '<p class="vx '+k+' sil"><b>Ce récit se tait ici — un rideau pend sur son mur.</b><span>'+PERS[k].name+'</span></p>';
-  });
-  return out;
+function ownerBlock(i){
+  var k = TRACK_KEYS[EV[i][1]], lv = lvOf(i, k);
+  return '<p class="vx '+k+'"><b><span class="dot '+k+'"></span>'+mEsc(titleOf(i,k))+'</b>'+
+    '<span>'+PERS[k].name+' · '+(lv===2?"récit central":"premier plan")+'</span></p>';
 }
-function backLink(i){ var ev = EV[i]; return '<a href="../chapitres/chapitre-'+ev[4]+'-espace.html#s'+ev[5]+'">Ouvrir la séquence du kit →</a>'; }
+function backLink(i){ return ""; }   // le corpus 4-voix ne porte plus d'index chapitre/section (voir interne/FRISE-J4-MUSEE-DECISIONS)
 function figFor(i){ var m = MEDIA[i]; if (!m) return "";
   return '<figure class="doc"><img src="../pictures/'+m.file+'" alt="'+mEsc(m.alt)+'" loading="lazy">'
     + '<figcaption>document — '+mEsc(m.credit)+'</figcaption></figure>'; }
 function openPanel(s){
-  var i = s.i, ev = EV[i], html = '<button class="x" aria-label="Fermer">×</button>';
+  var html = '<button class="x" aria-label="Fermer">×</button>';
   if (s.kind==="curtain"){
-    html += '<p class="yr">Rideau du silence · '+yrLbl(ev[0])+'</p><h2>Le '+mEsc(PERS[s.lane].name.toLowerCase())+' ne raconte pas</h2>'+
-      '<p class="desc">Ce que le corpus garde, et que ce récit laisse sous le rideau :</p>'+
-      '<p class="desc"><b>'+mEsc(ev[2])+'</b><br>'+mEsc(ev[3])+'</p>'+ figFor(i) +
-      '<div class="voix"><h3>Pourquoi ce vide&nbsp;?</h3><p class="desc">Le rideau ne dit pas «&nbsp;faux&nbsp;» — il dit «&nbsp;ce récit n’a pas de place pour ce fait&nbsp;». Question à travailler&nbsp;: que perd un récit en se taisant&nbsp;?</p></div>';
+    var pz = (s.plaza>=0 && PLAZAS[s.plaza]) ? PLAZAS[s.plaza] : null;
+    html += '<p class="yr">Rideau du silence · '+yrLbl(s.year)+'</p><h2>Le '+mEsc(PERS[s.lane].name.toLowerCase())+' se tait à cette place</h2>'+
+      '<p class="desc">'+(pz?mEsc(pz.label)+' ('+yrOf(pz.y0)+'–'+yrOf(pz.y1)+') — ici les autres récits parlent, ce brin n\'a rien à dire : ':'À ce moment, ')+
+      mEsc(PERS[s.lane].name.toLowerCase())+' n\'accroche rien.</p>'+
+      '<div class="voix"><h3>Pourquoi ce silence&nbsp;?</h3><p class="desc">Le rideau n\'est pas un procès — c\'est la trace, au mur même, de ce que le récit ne raconte pas ici. Question à travailler&nbsp;: que perd un récit à se taire au moment où les autres parlent&nbsp;?</p></div>';
   } else if (s.kind==="case"){
-    html += '<p class="yr">Vitrine · fait à trois voix · '+yrLbl(ev[0])+'</p><h2>'+mEsc(ev[2])+'</h2>'+
-      '<p class="desc">'+mEsc(ev[3])+'</p><span class="divb">≠ des noms divergents</span>'+ figFor(i) +
-      '<div class="voix"><h3>Le même fait, trois noms</h3>'+voixBlock(i)+'</div>';
+    var ev = EV[s.i];
+    html += '<p class="yr">Vitrine · fait disputé · '+yrLbl(ev[0])+'</p><h2>'+mEsc(ev[2])+'</h2>'+
+      '<p class="desc">'+mEsc(ev[3])+'</p><span class="divb">≠ le document lui-même le dispute ([?]/[!])</span>'+ figFor(s.i) +
+      '<div class="voix"><h3>Le fait est marqué disputé dans la source</h3><p class="desc">Le document garde une hésitation : datation, chiffre ou libellé douteux. C\'est souvent là que les récits se séparent le plus.</p></div>';
   } else {
-    html += '<p class="yr">'+yrLbl(ev[0])+'</p><h2>'+mEsc(ev[2])+'</h2>'+
-      '<p class="desc">'+mEsc(ev[3])+'</p>'+
-      (divergent(i)?'<span class="divb">≠ les récits ne le nomment pas pareil</span>':'')+ figFor(i) +
-      '<div class="voix"><h3>Ce que chaque récit en fait</h3>'+voixBlock(i)+'</div>';
+    var ev2 = EV[s.i];
+    html += '<p class="yr">'+yrLbl(ev2[0])+'</p><h2>'+mEsc(ev2[2])+'</h2>'+
+      '<p class="desc">'+mEsc(ev2[3])+'</p>'+
+      (divergent(s.i)?'<span class="divb">≠ le document le dispute ([?]/[!])</span>':'')+ figFor(s.i) +
+      '<div class="voix"><h3>Le fait appartient à ce récit</h3>'+ownerBlock(s.i)+'</div>';
   }
-  html += '<div class="pied">'+backLink(i)+'<br>mur&nbsp;: '+(s.kind==="case" ? "vitrine centrale (faits à trois voix)" : mEsc(PERS[s.lane].name))+'</div>';
+  html += '<div class="pied">'+backLink(s.i)+'<br>mur&nbsp;: '+(s.kind==="case" ? "vitrine centrale (fait disputé)" : mEsc(PERS[s.lane].name))+'</div>';
   panelEl.innerHTML = html;
   panelEl.classList.add("open");
   panelEl.scrollTop = 0;
   panelEl.querySelector(".x").addEventListener("click", closePanel);
   panelEl.__key = s.key;
   var bd = document.getElementById("badge");
-  bd.textContent = (s.kind==="curtain"?"Rideau · ":"") + yrLbl(ev[0]) + " — " +
-    (s.kind==="case" ? ev[2] : s.kind==="curtain" ? PERS[s.lane].name+" se tait" : titleOf(i,s.lane));
+  bd.textContent = (s.kind==="curtain"?"Rideau · ":"") + (s.kind==="case"?EV[s.i][2]:s.kind==="curtain"?yrLbl(s.year)+" — "+PERS[s.lane].name+" se tait":titleOf(s.i,s.lane));
   bd.classList.add("show");
 }
 function closePanel(){ panelEl.classList.remove("open"); panelEl.__key=null; document.getElementById("badge").classList.remove("show"); }
@@ -755,10 +798,16 @@ function closePanel(){ panelEl.classList.remove("open"); panelEl.__key=null; doc
 var stWrap = document.getElementById("stations");
 allStations.forEach(function(s){
   var b = document.createElement("button");
-  var ev = EV[s.i];
-  b.textContent = s.kind==="curtain" ? ("Rideau "+yrOf(ev[0])+" — le "+PERS[s.lane].name.toLowerCase()+" se tait sur : "+ev[2])
-    : s.kind==="case" ? ("Vitrine "+yrOf(ev[0])+" — un fait, trois voix : "+ev[2])
-    : (yrLbl(ev[0])+" — "+titleOf(s.i,s.lane)+" ("+PERS[s.lane].short+")");
+  var txt;
+  if (s.kind==="curtain"){
+    var pz2 = (s.plaza>=0 && PLAZAS[s.plaza]) ? PLAZAS[s.plaza] : null;
+    txt = "Rideau "+yrOf(s.year)+" — le "+PERS[s.lane].name.toLowerCase()+" se tait : "+(pz2?pz2.label:"");
+  } else if (s.kind==="case"){
+    txt = "Vitrine "+yrOf(EV[s.i][0])+" — fait disputé : "+EV[s.i][2];
+  } else {
+    txt = yrLbl(EV[s.i][0])+" — "+titleOf(s.i,s.lane)+" ("+PERS[s.lane].short+")";
+  }
+  b.textContent = txt;
   b.setAttribute("data-key", s.key);
   b.addEventListener("focus", function(){ focusStation(s); });
   stWrap.appendChild(b);
@@ -800,16 +849,13 @@ function stationForEvent(i){
   return null;
 }
 function deepLink(){
-  var pr = new URLSearchParams(location.search), h = location.hash.match(/^#s(\d+)\.(\d+)$/);
+  var pr = new URLSearchParams(location.search);
   var target = null;
   if (pr.has("ev")){ var i3 = +pr.get("ev"); if (EV[i3]) target = stationForEvent(i3); }
-  if (!target && h){
-    for (var q3=0;q3<EV.length;q3++) if (EV[q3][4]===+h[1] && EV[q3][5]===+h[2]){ target = stationForEvent(q3); break; }
-  }
   if (target){ focusStation(target, true); return; }
   if (pr.has("ch")){
     var ch = +pr.get("ch"), ds = [];
-    for (var q4=0;q4<EV.length;q4++) if (EV[q4][4]===ch) ds.push(EV[q4][0]);
+    for (var q4=0;q4<EV.length;q4++) ds.push(EV[q4][0]);
     if (ds.length){ var mn = Math.min.apply(null, ds);
       var rk2 = -1;
       for (var q5=0;q5<ERAS.length;q5++) if (mn>=ERAS[q5].a && mn<ERAS[q5].b) rk2 = q5;
@@ -975,24 +1021,26 @@ window.__musee = {
   rooms: function(){ return ERAS.map(function(e,k){ var r = roomRange(k);
       return { k:k, label:e.label, a:e.a, b:e.b, z0:r.z0, z1:r.z1, face:backFace(k), door:(k<NROOM-1?GEO.DOOR:0), xL:-(GEO.HALF-.09), xR:(GEO.HALF-.09) }; }); },
   posters: function(){ return posters.map(function(p){ return { i:p.i, lane:p.lane, room:p.room, x:p.x, z:p.z, y:p.y,
-      lv:p.lv, key:p.key, row:p.row, year:EV[p.i][0], target:p.target, w:p.w, h:p.h, scale:p.scale }; }); },
-  curtains: function(){ return curtains.map(function(c){ return { i:c.i, lane:c.lane, room:c.room, x:c.x, z:c.z, y:c.y, key:c.key, year:EV[c.i][0], w:c.w }; }); },
+      lv:p.lv, key:p.key, row:p.row, year:EV[p.i][0], plaza:(p.plaza===undefined?-1:p.plaza), target:p.target, w:p.w, h:p.h, scale:p.scale }; }); },
+  curtains: function(){ return curtains.map(function(c){ return { lane:c.lane, room:c.room, x:c.x, z:c.z, y:c.y, key:c.key, year:c.year, plaza:c.plaza, w:c.w }; }); },
   cases: function(){ return cases.map(function(c){ return { i:c.i, room:c.room, x:c.x, z:c.z, key:c.key, year:EV[c.i][0] }; }); },
   counts: function(){
     var rooms = [];
+    var nDiv = 0;
     for (var k=0;k<NROOM;k++){ var era = ERAS[k];
-      var n = EV.filter(function(e){ return e[0]>=era.a && e[0]<era.b; }).length;
-      var o = { room:k, n:n, per:{} };
-      PERS_KEYS.forEach(function(kk){ o.per[kk] = {
-        told: posters.filter(function(p){ return p.room===k && p.lane===kk; }).length,
-        silent: curtains.filter(function(c){ return c.room===k && c.lane===kk; }).length }; });
-      o.cases = cases.filter(function(c){ return c.room===k; }).length;
-      rooms.push(o); }
+      var per = {};
+      TRACK_KEYS.forEach(function(kk){ per[kk] = 0; });
+      posters.forEach(function(p){ if (p.room===k) per[p.lane]++; });
+      var o = { room:k, per:per, posters: posters.filter(function(p){return p.room===k;}).length,
+        curtains: curtains.filter(function(c){return c.room===k;}).length,
+        cases: cases.filter(function(c){return c.room===k;}).length }; rooms.push(o); }
+    for (var i=0;i<EV.length;i++) if (divergent(i)) nDiv++;
     return { corpus:EV.length,
-      told: PERS_KEYS.map(function(kk){ return { k:kk, n:nTold(kk),
-        posters: posters.filter(function(p){ return p.lane===kk; }).length }; }),
-      curtainSum: curtains.length, toldSum: PERS_KEYS.reduce(function(s,kk){ return s+nTold(kk); },0),
-      ndiv: EV.reduce(function(s,_,i){ return s+(divergent(i)?1:0); },0), rooms: rooms };
+      postersPerBrin: TRACK_KEYS.map(function(kk){ return { k:kk, n: posters.filter(function(p){return p.lane===kk;}).length,
+        book: EV.filter(function(e){ return TRACK_KEYS[e[1]]===kk; }).length }; }),
+      curtainSum: curtains.length,
+      nDiv: nDiv,
+      rooms: rooms };
   },
   stations: function(){ return allStations.map(function(s){ return { key:s.key, kind:s.kind, i:s.i, lane:s.lane||null, room:s.room, order:s.order, view:s.view }; }); },
   focus: function(key, instant){ var s = null;
@@ -1042,7 +1090,11 @@ requestAnimationFrame(frame);
 <!-- BEGIN commun:pied -->
 <footer class="pied-commun">
   <p><b>Outil pédagogique Israël–Palestine</b> · réalisé par le GT (Groupe de travail) · Licence <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr">CC BY-NC-SA 4.0</a></p>
+<<<<<<< HEAD
   <p>Dernière mise à jour de cette page : <time datetime="2026-11-30">30 novembre 2026</time> · <a href="../rapport/NOUVEAUTES.html">Nouveautés du kit</a> · Dépôt : <a href="https://github.com/Coualafool/GT_conflits">github.com/Coualafool/GT_conflits</a></p>
+=======
+  <p>Dernière mise à jour de cette page : <time datetime="2026-12-01">1er décembre 2026</time> · <a href="../rapport/NOUVEAUTES.html">Nouveautés du kit</a> · Dépôt : <a href="https://github.com/Coualafool/GT_conflits">github.com/Coualafool/GT_conflits</a></p>
+>>>>>>> 7be136d (feat(musée·J4) : rebâtir le musée 3D marchable sur le corpus 4-voix actuel)
 </footer>
 <style>
   .pied-commun{max-width:var(--maxw,880px);margin:64px auto 0;padding:16px 22px 48px;border-top:1px solid var(--border);color:var(--faint);font-size:12.5px;line-height:1.7}
