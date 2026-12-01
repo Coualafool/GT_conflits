@@ -84,8 +84,25 @@
   dans la semaine. Les modifications de fond (contenu des chapitres, cartes, affichage) sont en tête&nbsp;;
   l&rsquo;ordinaire purement technique est replié. <b>Les libellés d&rsquo;origine sont conservés</b> (journal de travail).</p>
   <details class="mo" open>
-    <summary>novembre 2026<span class="cnt">331 modifications</span></summary>
+    <summary>décembre 2026<span class="cnt">7 modifications</span></summary>
     <ul class="log">
+      <li><span class="tag">✨ Nouveauté</span>docs(rapport·FR) : bouton « Frises du conflit » à jour — 17 vues (zoom, récits, musées 3D), plus « 12 vues (93 événements) » périmé<code class="sha">814c602</code></li>
+      <li><span class="tag">✨ Nouveauté</span>feat(musée·N) : Le Musée ×4 — quatre chemins, sept salles communes (variante walkable dérivée de J)<code class="sha">f6f3063</code></li>
+      <li><span class="tag">🛠️ Correction</span>fix(musée·J4) : purger les marqueurs de conflit résiduels laissés par le rebase dans le pied (1er décembre 2026) et ne garder qu'une ligne de date<code class="sha">21c78cf</code></li>
+      <li><span class="tag">✨ Nouveauté</span>feat(musée·J4) : rebâtir le musée 3D marchable sur le corpus 4-voix actuel<code class="sha">c442e64</code></li>
+    </ul>
+    <details><summary style="cursor:pointer;padding:4px 18px 10px;color:var(--faint);font-size:13px">Coulisses techniques (3)</summary>
+    <ul class="log">
+      <li class="coul">docs(AIDE-FAQ) : mise à jour sur l'état réel — 17 vues de frise, deux corpus (93 évts × 3 récits / 91 faits × 4 voix)<code class="sha">d69b188</code></li>
+      <li class="coul">index-comparatif: trier les perspectives par ordre alphabétique (I², I⁺ juste après I)<code class="sha">1f54adc</code></li>
+      <li class="coul">docs(frise·index) : refléter tous les musées — M (La Ligne du temps) ajouté, ordre J/K/L/M/N, titre du groupe « Les musées du conflit », lien N corrigé<code class="sha">fb02206</code></li>
+    </ul>
+    </details>
+  </details>
+  <details class="mo">
+    <summary>novembre 2026<span class="cnt">332 modifications</span></summary>
+    <ul class="log">
+      <li><span class="tag">🛠️ Correction</span>docs(journal) : NOUVEAUTES enrichri (minimap rescalée I/I²/I³, fondu de scène supprimé, gates T18, H3 aligné au contrat de navigation, classe de bug étendue à D/poc-A/poc-B) + dates de pied ré-injectées (45 pages).<code class="sha">3838c5f</code></li>
       <li><span class="tag">🛠️ Correction</span>fix(frise·D/poc-A/poc-B) : même classe de bug que I/I²/I³ (audit) — géométrie mesurée au parsing AVANT que le barreau d'outils + le pied injectés volent ~150px à la scène flex ; seul un resize fenêtre re-mesurait, donc axe/rangées/voies du bas restaient coupés sous le pied au chargement. Déclencheur manquant ajouté : re-rendu sur DOMContentLoaded (render/scheduleRender/draw — idempotents, le zoom courant de poc-B et le domain de D sont conservés). Signes : D voie 3 et son rère coupés ; poc-A axe bas sous la barre ; poc-B clusters du bas masqués.<code class="sha">8f78a64</code></li>
       <li><span class="tag">🗺️ Cartes & images</span>fix(frise·I/I²/I⁺) : suppression du fondu de scène — le mask-image figé sur le viewport (bandes 64px haut/bas) lavait le texte : au chargement, les premières lignes du bandeau des thèses étaient à alpha &lt;0,1 (illisibles) et toute carte traversait les bandes à demi effacée. Doctrine HUD « texte jamais coupé ni passé » : un fondu décoratif ne vaut pas une ligne de texte à moitié perdue. Masque retiré de #scene ; I²/I³ régénérés (même diff de 7 lignes propagé, JS intact).<code class="sha">be066ed</code></li>
       <li><span class="tag">🛠️ Correction</span>fix(frise·I/I²/I⁺) : la minimap se rescale quand le barreau d'outils + le pied ont été parsés — le script construit la bande AVANT qu'ils volent ~150px à la scène (body flex column, overflow:hidden) : miniMap=hh/L.H figeait l'échelle d'une bande plus haute, la fin de la frise restait dessinée sous la bande et le rectangle du viewport (#mini-vp) sortait du cadre en bas — « le carré noir disparaît quand on atteint la fin ». miniSync recalcule dès que la hauteur de la bande bouge (+ repositionnement du rectangle borné dans la bande) ; un passage DOMContentLoaded remonte la minimap une fois le DOM complet. I²/I³ régénérés par gen_i2_i3_pages.py (même diff de 19 lignes propagé).<code class="sha">271b154</code></li>
@@ -473,12 +490,12 @@
     </ul>
     </details>
   </details>
-  <p style="color:var(--faint);font-size:13px;margin-top:28px">Page générée le 30 novembre 2026 par <code>scripts/make_changelog.py</code>.</p>
+  <p style="color:var(--faint);font-size:13px;margin-top:28px">Page générée le 1 décembre 2026 par <code>scripts/make_changelog.py</code>.</p>
 </main>
 <!-- BEGIN commun:pied -->
 <footer class="pied-commun">
   <p><b>Outil pédagogique Israël–Palestine</b> · réalisé par le GT (Groupe de travail) · Licence <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr">CC BY-NC-SA 4.0</a></p>
-  <p>Dernière mise à jour de cette page : <time datetime="2026-11-30">30 novembre 2026</time> · <a href="NOUVEAUTES.html">Nouveautés du kit</a> · Dépôt : <a href="https://github.com/Coualafool/GT_conflits">github.com/Coualafool/GT_conflits</a></p>
+  <p>Dernière mise à jour de cette page : <time datetime="2026-12-01">1 décembre 2026</time> · <a href="NOUVEAUTES.html">Nouveautés du kit</a> · Dépôt : <a href="https://github.com/Coualafool/GT_conflits">github.com/Coualafool/GT_conflits</a></p>
 </footer>
 <style>
   .pied-commun{max-width:var(--maxw,880px);margin:64px auto 0;padding:16px 22px 48px;border-top:1px solid var(--border);color:var(--faint);font-size:12.5px;line-height:1.7}
