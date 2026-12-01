@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Musée ×4 — quatre chemins, sept salles communes</title>
+<style>
+:root{
+  --bg:#0f0b07; --card:#191410; --ink:#ece6da; --muted:#a59a8c; --faint:#9a9082;
+  --border:#3a3122; --gold:#d2a63f;
+  --pal:#2e7d5b; --isr:#2f6f9e; --occ:#8a5a3c; --ter:#8a6b2f;
+  --palT:#7ed3ab; --isrT:#8ec6ee; --occT:#e2a979; --terT:#e8b45c;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%}
+.skip{position:absolute;left:-9999px;z-index:60;background:var(--bg);color:var(--ink);padding:10px 16px;border:1px solid var(--gold)}
+.skip:focus{left:8px;top:8px}
+/* ---- HUD ---- */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:20}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 58%,rgba(10,7,4,.55) 100%)}
+#cross{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;
+  background:rgba(236,230,218,.75);box-shadow:0 0 0 2px rgba(10,7,4,.5);display:none}
+body.locked #cross{display:block}
+#afford{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);max-width:min(560px,86vw);
+  background:rgba(16,12,8,.86);border:1px solid var(--border);border-radius:10px;padding:6px 12px;font-size:13.5px;color:var(--ink);display:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#afford kbd{background:#2a221a;border:1px solid var(--border);border-radius:5px;padding:0 6px;font:600 12px ui-monospace,monospace;color:var(--gold)}
+/* ---- navigateur de salles (lignée variante C) + minimap ---- */
+#nav{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;max-width:min(1100px,94vw);
+  overflow-x:auto;padding:4px;background:rgba(16,12,8,.78);border:1px solid var(--border);border-radius:12px;pointer-events:auto;scrollbar-width:none}
+#nav button{flex:0 0 auto;background:#1e1812;color:var(--muted);border:1px solid transparent;border-radius:8px;
+  padding:5px 11px;font:600 12.5px system-ui;cursor:pointer;text-align:left}
+#nav button b{display:block;color:var(--ink);font-size:12px;font-weight:700}
+#nav button[aria-current="true"]{border-color:var(--gold)}
+#nav button[aria-current="true"] b{color:var(--gold)}
+#nav button:hover,#nav button:focus-visible{border-color:var(--muted);outline:none}
+#nav button:focus-visible{box-shadow:0 0 0 2px var(--gold)}
+#say{position:absolute;top:64px;left:50%;transform:translateX(-50%);font-size:13px;color:var(--muted);
+  background:rgba(16,12,8,.7);border-radius:8px;padding:2px 10px;opacity:0;transition:opacity .3s}
+#say.show{opacity:1}
+#badge{position:absolute;top:10px;left:10px;max-width:min(360px,60vw);background:rgba(16,12,8,.86);border:1px solid var(--gold);
+  border-radius:10px;padding:7px 12px;font-size:13px;display:none}
+#badge.show{display:block}
+#hBack{position:absolute;left:86px;bottom:12px;display:flex;align-items:center;gap:7px;min-height:40px;
+  background:rgba(16,12,8,.78);border:1px solid var(--border);border-radius:10px;padding:9px 13px;
+  font:600 13px system-ui;color:var(--ink);text-decoration:none;pointer-events:auto}
+#hBack:hover,#hBack:focus-visible{border-color:var(--gold);outline:none}
+#hBack:focus-visible{box-shadow:0 0 0 2px var(--gold)}
+body.locked #hBack{opacity:.35}   /* en marche, la souris est captif du canvas : la sortie passe par le menu Échap */
+#mini{position:absolute;left:12px;bottom:12px;width:64px;background:rgba(16,12,8,.72);border:1px solid var(--border);
+  border-radius:10px;padding:6px;pointer-events:auto}
+#mini svg{display:block;width:100%;height:auto}
+#mini .rm{fill:#1e1812;stroke:#3a3122;stroke-width:1.4;cursor:pointer}
+#mini .rm:hover{stroke:var(--muted)}
+#mini .cam{fill:var(--gold)}
+/* ---- panneau (doctrine héritée de H) ---- */
+#panel{position:absolute;top:0;right:0;width:min(400px,92vw);height:100%;background:rgba(20,15,10,.97);
+  border-left:1px solid var(--border);padding:22px 22px 40px;overflow-y:auto;pointer-events:auto;
+  transform:translateX(103%);transition:transform .22s ease}
+#panel.open{transform:none}
+#panel h2{font-size:19px;margin:0 0 2px;letter-spacing:-.01em}
+#panel .yr{font-size:13px;font-weight:700;color:var(--gold);letter-spacing:.04em;margin:0}
+#panel .desc{color:#cfd3da;font-size:14.5px;margin:10px 0 4px}
+#panel figure.doc{margin:14px 0 12px}
+#panel figure.doc img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--border);background:#efe9dd}
+#panel figcaption{font-size:11.5px;color:var(--faint);margin-top:6px}
+#panel .divb{display:inline-block;margin:8px 0 0;font-size:11.5px;font-weight:700;color:#141108;background:var(--gold);border-radius:999px;padding:1px 9px}
+#panel .voix{margin:14px 0 0;border-top:1px solid var(--border);padding-top:12px}
+#panel .voix h3{margin:0 0 8px;font-size:12px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.07em}
+#panel .vx{margin:0 0 10px;padding-left:12px;border-left:3px solid var(--border)}
+#panel .vx b{display:block;font-size:14.5px}
+#panel .vx span{font-size:12px;color:var(--faint)}
+#panel .vx.sil b{color:var(--muted);font-weight:500;font-style:italic}
+#panel .pied{margin-top:16px;border-top:1px solid var(--border);padding-top:12px;font-size:13px;color:var(--muted)}
+#panel .pied a{color:var(--gold);text-decoration:none}
+#panel .pied a:hover,#panel .pied a:focus-visible{text-decoration:underline}
+#panel .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;padding:6px}
+#panel .x:hover{color:var(--ink)}
+.vx.pal{border-color:var(--pal)} .vx.pal b{color:var(--palT)}
+.vx.isr{border-color:var(--isr)} .vx.isr b{color:var(--isrT)}
+.vx.occ{border-color:var(--occ)} .vx.occ b{color:var(--occT)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.dot.pal{background:var(--pal)} .dot.isr{background:var(--isr)} .dot.occ{background:var(--occ)}
+/* ---- stations (navigation clavier) ---- */
+#stations{position:fixed;left:0;top:74px;z-index:40;width:1px}
+#stations button{position:fixed;left:-9999px;width:1px;height:1px;overflow:hidden}
+/* l'anneau de focus visible est double : badge doré en haut à gauche + ouverture du panneau
+   (le canevas 3D ne peut pas porter l'outline DOM ; le harnais vérifie badge+panneau à chaque focus) */
+#stations button:focus{outline:none}
+/* ---- accueil / aide ---- */
+#menu{position:fixed;inset:0;z-index:60;background:rgba(12,8,5,.86);display:none;align-items:center;justify-content:center;pointer-events:auto}
+#menu.open{display:flex}
+#menu .box{max-width:460px;margin:24px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:24px 28px;overflow-y:auto;max-height:92vh}
+#menu h2{margin:0 0 16px;font-size:20px;letter-spacing:-.01em}
+#menu .grp{margin:0 0 16px}
+#menu .grp>b{display:block;font-size:12px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px}
+#menu .seg{display:flex;gap:6px;flex-wrap:wrap}
+#menu .seg button{background:#1e1812;border:1px solid var(--border);border-radius:9px;color:var(--muted);font:inherit;font-size:13px;padding:7px 14px;cursor:pointer}
+#menu .seg button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+#menu .seg button:focus-visible{outline:none;box-shadow:0 0 0 2px var(--gold)}
+#menu .act{display:flex;flex-direction:column;gap:9px;margin-top:20px}
+#menu .act a,#menu .act button{display:block;text-align:center;text-decoration:none;font:inherit;font-size:14px;font-weight:600;border-radius:11px;padding:11px 16px;cursor:pointer}
+#menu .act .go{background:var(--gold);color:#14110a;border:1px solid var(--gold)}
+#menu .act .out{background:transparent;color:var(--muted);border:1px solid var(--border)}
+#menu .act a:hover,#menu .act button:hover,#menu .act a:focus-visible,#menu .act button:focus-visible{border-color:var(--gold);outline:none}
+#welcome{position:fixed;inset:0;z-index:50;background:rgba(12,8,5,.92);display:flex;align-items:center;justify-content:center;pointer-events:auto}
+#welcome.gone{display:none}
+#welcome .box{max-width:660px;margin:24px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px 30px;overflow-y:auto;max-height:92vh}
+#welcome h1{margin:0 0 4px;font-size:24px;letter-spacing:-.01em}
+#welcome .lead{color:var(--muted);font-size:14.5px;margin:0 0 14px}
+#welcome .gram{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+#welcome .gram span{font-size:12.5px;border:1px solid var(--border);border-radius:999px;padding:3px 11px;color:#cfd3da}
+#welcome .gram .d{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px}
+#welcome .btns{display:flex;gap:10px;flex-wrap:wrap}
+#welcome .btns a,#welcome .btns button{font:600 14px system-ui;border-radius:10px;padding:9px 16px;cursor:pointer;text-decoration:none}
+#welcome .go{background:var(--gold);color:#141108;border:0}
+#welcome .alt{background:#1c2029;color:var(--ink);border:1px solid var(--border)}
+#welcome .rm{margin:14px 0 0;font-size:12.5px;color:var(--faint)}
+#welcome kbd{background:#2a221a;border:1px solid var(--border);border-radius:5px;padding:0 6px;font:600 12px ui-monospace,monospace}
+/* ---- défaut : la 3D n'est jamais la seule porte ---- */
+#fallback{position:fixed;inset:0;z-index:70;background:var(--bg);display:none;align-items:center;justify-content:center;text-align:center}
+#fallback .box{max-width:520px;padding:30px}
+#fallback h2{margin-top:0}
+#fallback a{color:var(--gold);font-size:17px}
+@media (prefers-reduced-motion: reduce){ #panel{transition:none} #say{transition:none} }
+</style>
+<!-- BEGIN commun:pied-head -->
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
+<!-- END commun:pied-head -->
+</head>
+<body>
+<a class="skip" id="skip" href="#stations">Aller aux postes d’observation (navigation clavier)</a>
+<div id="stage" aria-hidden="true"></div>
+
+<div id="hud">
+  <div id="vig"></div>
+  <div id="cross" aria-hidden="true"></div>
+  <div id="afford" aria-hidden="true"></div>
+  <div id="nav" role="navigation" aria-label="Salles du musée"></div>
+  <div id="say" role="status"></div>
+  <div id="badge" aria-hidden="true"></div>
+  <div id="mini" aria-hidden="true"></div>
+  <a id="hBack" href="index-comparatif.html" aria-label="Retour à l’index des frises">← Les frises</a>
+  <aside id="panel" aria-label="Fiche de l’observation"></aside>
+</div>
+
+<div id="stations" aria-label="Postes d’observation du musée, dans l’ordre de visite"></div>
+
+<div id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-t">
+  <div class="box">
+    <h2 id="menu-t">Menu du musée</h2>
+    <div class="grp"><b>Sensibilité du regard</b><div class="seg" id="mSens">
+      <button type="button" data-k="douce">Douce</button><button type="button" data-k="normale">Normale</button><button type="button" data-k="rapide">Rapide</button>
+    </div></div>
+    <div class="grp"><b>Vitesse de marche</b><div class="seg" id="mSpd">
+      <button type="button" data-k="lente">Lente</button><button type="button" data-k="normale">Normale</button><button type="button" data-k="rapide">Rapide</button>
+    </div></div>
+    <div class="grp"><b>Regard vertical</b><div class="seg" id="mInv">
+      <button type="button" data-k="normal">Normal</button><button type="button" data-k="inverse">Inversé</button>
+    </div></div>
+    <div class="act">
+      <button type="button" id="mResume" class="go">Reprendre la visite</button>
+      <a href="../index.html" id="mHome">Quitter — accueil du kit</a>
+    </div>
+  </div>
+</div>
+
+<div id="welcome">
+  <div class="box">
+    <h1>Le Musée ×4 — quatre chemins, sept salles communes</h1>
+    <p class="lead">Chaque récit a SA nef : quatre couloirs parallèles, une par brin,
+      dans le même bâtiment et le même temps. En temps ordinaire, on marche dans un seul récit.
+      Aux sept <em>salles communes</em>, les murs entre les nefs s’effacent : les quatre récits se
+      retrouvent autour du même moment — affiches des brins qui parlent, <em>rideaux</em> des brins
+      qui se taisent, vitrine dorée du fait disputé. On ne change de récit que là.</p>
+    <div class="gram">
+      <span><i class="d" style="background:var(--ter)"></i>néf sol — le territoire</span>
+      <span><i class="d" style="background:var(--pal)"></i>néf palestinienne</span>
+      <span><i class="d" style="background:var(--isr)"></i>néf israélienne</span>
+      <span><i class="d" style="background:var(--occ)"></i>néf occidentale</span>
+      <span><i class="d" style="background:var(--gold)"></i>salles communes — les récits se retrouvent</span>
+    </div>
+    <div class="btns">
+      <button id="bWalk" class="go">Marcher dans le musée (souris verrouillée)</button>
+      <button id="bStations" class="alt">Naviguer au clavier (postes)</button>
+      <a class="alt" href="variante-C-liste.html">Préférer la frise en liste</a>
+    </div>
+    <p class="rm"><kbd>ZQSD</kbd>/<kbd>WASD</kbd> marcher · souris regarder · <kbd>E</kbd> ouvrir une affiche ·
+      <kbd>Échap</kbd> relâcher — ou <kbd>Tab</kbd> pour visiter tous les postes sans souris.
+      Le clavier suffit à tout voir : chaque poste déplace la caméra et ouvre sa fiche
+      (mode « sans animation » du système : sauts instantanés, souris jamais verrouillée d’office).</p>
+  </div>
+</div>
+
+<div id="fallback">
+  <div class="box">
+    <h2>Les salles 3D ne s’ouvrent pas ici</h2>
+    <p>Ce navigateur n’a pas pu initialiser WebGL (ou le fichier s’est mal chargé).
+      Le musée n’est qu’une façon de voir — le contenu complet reste accessible.</p>
+    <p><a href="variante-C-liste.html">→ Ouvrir la frise en liste (variante C)</a></p>
+  </div>
+</div>
+
+<script src="vendor/three.bundle.js"></script>
+<script src="perspective-I2-data.js"></script>
+<script src="perspective-K-data.js"></script>
+<script src="props-musee.data.js"></script>
+<script>
+/* Le Musée des récits — salles 3D marchables (three.js vendorisé ; feuille de décision interne/FRISE-MUSEE-DECISIONS).
+   ZÉRO donnée nouvelle : EV/LV/REN/ERAS viennent des modules partagés ; la page ne possède que la caméra.
+   Grammaire des murs, fixée musée-wide : gauche = pal, droite = isr, fond + vitrines = disputés / trois voix.
+   Conventions harnais : API window.__musee (postes, inventaires, caméra, raycast). */
+"use strict";
+function fallbackOn(){ document.getElementById("fallback").style.display="flex"; document.getElementById("welcome").classList.add("gone"); }
+if (!window.THREE || typeof EV === "undefined" || typeof PERS_KEYS === "undefined") { fallbackOn(); }
+else (function(){
+try {
+
+/* ---------- géométrie du bâtiment : 4 néfs parallèles (4 copies de J) sur un même axe du temps ---------- */
+var GEO = { W:14, HALF:7, DEPTH:12.5, PART:0.3, WALLH:3.1, DOOR:2.6,
+            U:5.5, OCCU:6.2,   // demi-portée utile (murs latéraux) / (exprimée, gardes)
+            EYE:1.62, PITCH:1.45,
+            X0:-21.45, CXW:14.3 };   // centre de la néf 0 / pas inter-néf (14 + 0,3) — ordre ter·pal·isr·occ
+var STEP = GEO.DEPTH + GEO.PART;
+function roomRange(k){ var z0 = -k*STEP; return { z0:z0, z1:z0 - GEO.DEPTH }; }   // avant (z0) → fond (z1)
+var NROOM = ERAS.length;
+var FARZ = -(NROOM-1)*STEP - GEO.DEPTH - GEO.PART;    // paroi du fond du bâtiment
+var NEVS = ["ter","pal","isr","occ"];                  // ordre spatial gauche→droite (le sol d'abord)
+function nefX(c){ return GEO.X0 + c*GEO.CXW; }
+function GXHalf(){ return (NEVS.length*GEO.W + (NEVS.length-1)*GEO.PART)/2; }
+/* salle commune par place : la fenêtre occupe UNE salle d'ère → on y ouvre les cloisons
+   longitudinales entre néfs (la salle devient transversale, traversée de tout le bâtiment) */
+function commRoom(j){ if (j<0 || j>=PLAZAS.length) return -1; return roomOfYear((PLAZAS[j].y0+PLAZAS[j].y1)/2); }
+function isComm(room){ for (var j=0;j<PLAZAS.length;j++) if (commRoom(j)===room) return true; return false; }
+
+/* ---------- couleurs des couloirs (teintes claires pour le sombre du musée) ---------- */
+var LANE = { pal:{t:"#7ed3ab"}, isr:{t:"#8ec6ee"}, occ:{t:"#e2a979"}, ter:{t:"#e8b45c"} };
+var GOLD = "#d2a63f";
+var WALLC = 0x2d2820, PARTC = 0x322c24, FLOORC = 0x1a1611, CEILC = 0x120e0a, BG = 0x0f0b07;
+
+/* ---------- helpers locaux (aucun nom partagé avec les modules de données) ---------- */
+function mClamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function mEsc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function yrOf(y){ return Math.floor(y); }
+function mthOf(y){ var m = Math.floor((y-Math.floor(y))*12); return m>=12?11:(m<0?0:m); }
+function yrLbl(y){ return String(yrOf(y)) + " · " + MONTHS[mthOf(y)]; }
+
+/* ---------- inventaire complet : affiches, rideaux, vitrines — TOUT dérivé de LV/REN/EV, rien de codé ----------
+   Mise en raye prouvée par simulation (scripts/sim_musee_layout.mjs extrait ce bloc entre les marqueurs) :
+   les affiches s'ALTERNENT sur deux rangées (quinconce d'accrochage = capacité) ;
+   l'encodage LV est la TAILLE (LV2 grande et lisible, LV1 petite en second plan), jamais la teinte ni l'effacement.
+   Les rideaux courent du sol au-dessus des deux rangées : leur largeur bloque le créneau des deux côtés. */
+/*__LAYOUT_START__*/
+var PW = { pal:{w2:.9,h2:.63,w1:.68,h1:.47}, isr:{w2:.9,h2:.63,w1:.68,h1:.47}, occ:{w2:.86,h2:.6,w1:.66,h1:.45}, ter:{w2:.9,h2:.63,w1:.68,h1:.47} };
+var CW = 0.95, CH = 2.3;                      // rideau : couverture physique de l'emplacement vide
+var YA = 1.58, YB = 2.3;                      // A à hauteur d'yeux, B au-dessus ; bas du plus grand = 1,20 m
+function pushTrack(items, U, gap){           // pousse 1D année→position, ordre préservé, dans [-U, U]
+  items.sort(function(a,b){ return a.year-b.year || (a.i<b.i?-1:1); });
+  var prevR = -U-9;
+  for (var i=0;i<items.length;i++){
+    var t = items[i];
+    var target = -U + (t.year-t.a)/((t.b-t.a)||1) * 2*U;
+    t.target = mClamp(target, -U + t.w/2, U - t.w/2);
+    t.x = Math.max(t.target, prevR + gap + t.w/2);
+    prevR = t.x + t.w/2;
+  }
+  var nextL = U + 9;                          // dépassement : repousse-gauche, ordre conservé
+  for (var j=items.length-1;j>=0;j--){
+    var u = items[j];
+    if (u.x + u.w/2 > U) u.x = U - u.w/2;
+    u.x = Math.min(u.x, nextL - gap - u.w/2);
+    nextL = u.x - u.w/2;
+  }
+  return items;
+}
+function layoutLane(items, U, doorHalf){      // une paroi de récit : rideaux d'abord, puis affiches en quinconce ; doorHalf>0 : porte centrale à ménager (mur = cloison)
+  var GAP = 0.1, scale = 1;
+  var DOORB = doorHalf ? { l:-doorHalf-0.06, r:doorHalf+0.06 } : null;   // l'embrasurement est un obstacle permanent, comme un rideau
+  for (var attempt = 0; attempt < 7; attempt++){
+    var over = false;
+    items.forEach(function(t){ t.w = t.w0 * scale; });
+    items.sort(function(a,b){ return a.year-b.year || (a.i<b.i?-1:1); });
+    var cts = items.filter(function(t){ return t.kind==="curtain"; });
+    pushTrack(cts, U, 0.15);
+    if (DOORB){                                                     // rideaux : jamais dans la porte — poussée droite puis reprise de l'ordre
+      var cpr = -U-9;
+      cts.forEach(function(c){
+        if (c.x + c.w/2 > DOORB.l && c.x - c.w/2 < DOORB.r) c.x = DOORB.r + 0.15 + c.w/2;
+        c.x = Math.max(c.x, cpr + 0.15 + c.w/2); cpr = c.x + c.w/2; });
+    }
+    cts.forEach(function(c){ if (c.x - c.w/2 < -U-1e-9 || c.x + c.w/2 > U+1e-9) over = true; });
+    var blocks = (DOORB?[DOORB]:[]).concat(cts.map(function(c){ return { l:c.x - c.w/2 - 0.06, r:c.x + c.w/2 + 0.06 }; }))
+                    .sort(function(a,b){ return a.l-b.l; });
+    function nudgePast(x, w){
+      for (var q=0;q<blocks.length;q++){ var b=blocks[q];
+        if (x + w/2 > b.l && x - w/2 < b.r) x = b.r + GAP + w/2; }
+      return x;
+    }
+    var free = [-U-9, -U-9], row = 0, posters2 = items.filter(function(t){ return t.kind==="poster"; });
+    posters2.forEach(function(pp){
+      row = 1 - row;
+      var x = mClamp(-U + (pp.year-pp.a)/((pp.b-pp.a)||1)*2*U, -U+pp.w/2, U-pp.w/2);
+      x = nudgePast(Math.max(x, free[row]+GAP+pp.w/2), pp.w);
+      if (x + pp.w/2 > U){                     // l'autre rangée d'abord, avant de sonner le dépassement
+        var x2 = nudgePast(Math.max(x, free[1-row]+GAP+pp.w/2), pp.w);
+        if (x2 + pp.w/2 <= U) { row = 1 - row; x = x2; }
+        else over = true;
+      }
+      pp.x = x; pp.row = row + 1; free[row] = Math.max(free[row], x + pp.w/2);
+      pp.target = mClamp(-U + (pp.year-pp.a)/((pp.b-pp.a)||1)*2*U, -U+pp.w/2, U-pp.w/2);
+    });
+    if (over){                                 // compactage par rangée, droite→gauche (mêmes règles que pushTrack)
+      [1,2].forEach(function(rw){
+        var R = posters2.filter(function(pp){ return pp.row===rw; }).sort(function(a,b){ return b.x-a.x; });
+        var nextL = U + 9;
+        R.forEach(function(pp){
+          if (pp.x + pp.w/2 > U) pp.x = U - pp.w/2;
+          pp.x = Math.min(pp.x, nextL - GAP - pp.w/2);
+          for (var q=blocks.length-1;q>=0;q--){ var b=blocks[q];
+            if (pp.x + pp.w/2 > b.l && pp.x - pp.w/2 < b.r) pp.x = b.l - 0.06 - pp.w/2; }
+          pp.x = Math.max(pp.x, -U + pp.w/2);
+          nextL = Math.min(nextL, pp.x - pp.w/2);
+        });
+      });
+      over = false;
+      posters2.forEach(function(pp){
+        if (pp.x + pp.w/2 > U+1e-9 || pp.x - pp.w/2 < -U-1e-9) over = true;
+        for (var q=0;q<blocks.length;q++){ var b=blocks[q];
+          if (pp.x + pp.w/2 > b.l+1e-3 && pp.x - pp.w/2 < b.r-1e-3) over = true; }
+      });
+      cts.forEach(function(c){ if (c.x - c.w/2 < -U-1e-9 || c.x + c.w/2 > U+1e-9) over = true; });   // le compactage ne bouge que les affiches : les rideaux hors bornes doivent ré-armer la reprise (défaut latent signalé par revue 2026-11-23)
+      [1,2].forEach(function(rw){
+        var R = posters2.filter(function(pp){ return pp.row===rw; }).sort(function(a,b){ return a.x-b.x; });
+        for (var q=1;q<R.length;q++) if (R[q].x - R[q].w/2 < R[q-1].x + R[q-1].w/2 + 0.02) over = true;
+      });
+    }
+    cts.forEach(function(c){ c.row = 0; });
+    if (!over) break;
+    scale *= 0.9;
+  }
+  items.forEach(function(t){ t.scale = scale; });
+  return items;
+}
+/* 4 néfs parallèles (4 copies de l'enfilade J), une par brin, même axe du temps z.
+   Une néf = couloir d'une brin ; ses faits pendent sur SES parois latérales. Aux 7 places,
+   les parois longitudinales s'ouvrent en UNE salle commune qui traverse tout le bâtiment. */
+var posters = [], curtains = [], cases = [];
+var PLAZAS = (window.__K_ALLIES && window.__K_ALLIES.plazas) || [];
+var NEVS = ["ter","pal","isr","occ"];                                   // ter à l'extrême-gauche (le sol d'abord)
+function plazaFor(i){ for (var j=0;j<PLAZAS.length;j++){ var p=PLAZAS[j]; if (EV[i][0]>=p.y0 && EV[i][0]<=p.y1) return j; } return -1; }
+function roomOfYear(y){ for (var rk=0;rk<NROOM;rk++){ var e=ERAS[rk]; if (y>=e.a && y<e.b) return rk; } return NROOM-1; }
+function nefIndexOf(k){ return NEVS.indexOf(k); }
+/* murs de néf : chaque fait non-place se pose sur la paroi latérale de SA néf, positionné
+   par année sur l'axe z (une néf peut recevoir ses 28 max dans +/−U sans déborder). */
+var nevWalls = {}; NEVS.forEach(function(k){ nevWalls[k] = []; });
+for (var ei=0; ei<EV.length; ei++){
+  var pj = plazaFor(ei);
+  if (pj >= 0) continue;                                              // les faits de place vivent en salle commune
+  var bk = TRACK_KEYS[EV[ei][1]], rm = roomOfYear(EV[ei][0]), era = ERAS[rm];
+  nevWalls[bk].push({ i:ei, kind:"poster", lv:lvOf(ei, bk), plaza:-1, year:EV[ei][0], a:era.a, b:era.b, w:0,
+    w0: (lvOf(ei, bk)===2 ? PW[bk].w2 : PW[bk].w1), room:rm });
+}
+for (var nf=0; nf<NEVS.length; nf++){
+  var nk = NEVS[nf];
+  layoutLane(nevWalls[nk], GEO.U, 0);
+  nevWalls[nk].forEach(function(it){
+    var rr = roomRange(it.room);
+    var zz = rr.z0 - (it.x + GEO.U)/(2*GEO.U) * GEO.DEPTH;            // avant→fond (années croissantes)
+    var face = it.i % 2 === 0 ? -1 : 1;                                // les deux parois de la néf portent le brin
+    var xw = GEO.X0 + nf*GEO.CXW + face*(GEO.HALF-.12);
+    posters.push({ kind:"poster", i:it.i, lane:nk, nev:nf, room:it.room, plaza:-1,
+      x:xw, z:zz, y: it.row===1 ? YA : YB, lv:it.lv, w:it.w,
+      h:(it.lv===2?PW[nk].h2:PW[nk].h1)*it.scale, rotY: face===-1 ? Math.PI/2 : -Math.PI/2,
+      target:it.target, row:it.row, scale:it.scale });
+  });
+}
+/* salles communes : une par place. La fenêtre du temps devient UNE salle large ; les faits
+   de la place s'y pendent en niches sur la paroi du fond, les brins muets y pendent leur rideau,
+   et le fait disputé de la fenêtre est exposé en vitrine dorée au centre. */
+for (var pl=0; pl<PLAZAS.length; pl++){
+  var pa = PLAZAS[pl], rm = roomOfYear((pa.y0+pa.y1)/2), rr = roomRange(rm), era = ERAS[rm];
+  var z0 = rr.z0 - (Math.max(pa.y0, era.a)-era.a)/((era.b-era.a)||1)*GEO.DEPTH;   // z du début de fenêtre
+  var z1 = rr.z0 - (Math.min(pa.y1, era.b)-era.a)/((era.b-era.a)||1)*GEO.DEPTH;   // z de la fin
+  var zc = (z0+z1)/2, XW2 = (NEVS.length*GEO.W + (NEVS.length-1)*GEO.PART)/2;
+  var pf = EV.map(function(_,idx){ return idx; }).filter(function(i){ return plazaFor(i)===pl; });
+  /* niches : les faits de la place sur la paroi du fond (z fin), répartis en 1 rangée en x */
+  var cell = (XW2 - (-XW2) - 0.6) / Math.max(1, pf.length);
+  pf.forEach(function(i, q){
+    var bk = TRACK_KEYS[EV[i][1]], lv = lvOf(i, bk), nf2 = nefIndexOf(bk);
+    posters.push({ kind:"poster", i:i, lane:bk, nev:nf2, room:rm, plaza:pl,
+      x: -XW2+0.3 + cell*(q+0.5), z: zc-0.45, y:YA, lv:lv, w:(lv===2?PW[bk].w2:PW[bk].w1),
+      h:(lv===2?PW[bk].h2:PW[bk].h1), rotY:0, target:0, row:1, scale:1 });
+  });
+  /* rideaux : brins absents de la fenêtre, sur la paroi du devant de la salle commune */
+  var speaks = {}; pa.ids.forEach(function(i){ speaks[TRACK_KEYS[EV[i][1]]] = true; });
+  var silent = NEVS.filter(function(k){ return !speaks[k]; });
+  var cellC = (XW2 - (-XW2)) / Math.max(1, silent.length);
+  silent.forEach(function(b, q){
+    curtains.push({ kind:"curtain", lane:b, nev:nefIndexOf(b), room:rm, plaza:pl, i:null,
+      x: -XW2 + cellC*(q+0.5), z: zc+0.45, y:CH/2+.14, rotY: Math.PI, w:CW, year:(pa.y0+pa.y1)/2 });
+  });
+  /* vitrine dorée : le fait disputé de la fenêtre (s'il y en a), au centre */
+  var pd = pf.filter(function(i){ return divergent(i); });
+  if (pd.length){
+    var bk = TRACK_KEYS[EV[pd[0]][1]];
+    cases.push({ kind:"case", i:pd[0], lane:bk, nev:nefIndexOf(bk), room:rm, plaza:pl, x:0, z:zc, y:1.24 });
+  }
+}
+/* vitrines (non-place) : les faits disputés hors fenêtre, dans leur néf, le long de l'axe central */
+for (var ei2=0; ei2<EV.length; ei2++){
+  if (plazaFor(ei2) >= 0) continue;
+  if (!divergent(ei2)) continue;
+  var bk = TRACK_KEYS[EV[ei2][1]], rm = roomOfYear(EV[ei2][0]), rr2 = roomRange(rm), era2 = ERAS[rm];
+  var zz2 = rr2.z0 - (EV[ei2][0]-era2.a)/((era2.b-era2.a)||1)*GEO.DEPTH;
+  cases.push({ kind:"case", i:ei2, lane:bk, nev:nefIndexOf(bk), room:rm, plaza:-1,
+    x: GEO.X0 + nefIndexOf(bk)*GEO.CXW, z: zz2, y:1.24 });
+}
+/*__LAYOUT_END__*/
+
+/* ---------- scène ---------- */
+var renderer;
+try {
+  var probe = document.createElement("canvas");
+  var pctx = probe.getContext("webgl2") || probe.getContext("webgl");
+  if (!pctx) throw new Error("no-webgl");
+  /* PAS loseContext ici : sur la pile GPU de cette machine, détruire le contexte de
+     la sonde rend le contexte MSAA suivant impossible — la page basculait en repli.
+     Le GC collecte le contexte sonde dès que la toile existe. */
+    pctx.getExtension;
+  renderer = new THREE.WebGLRenderer({ antialias:true });   // pas d'antialias si le GPU logiciel plafonne les contextes
+  if (!renderer.getContext()) throw new Error("no-context");
+} catch (e) {
+  try { if (renderer) renderer.dispose(); } catch (e2) {}
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias:false });   // deuxième chance sans antialias
+    if (!renderer.getContext()) throw new Error("no-context-aa-off");
+  } catch (e3) { fallbackOn(); return; }
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 1.5));
+var MAX_ANISO = 1;   // plafond d'anisotropie du contexte de rendu ; les textures construites ensuite s'y collent
+try { MAX_ANISO = renderer.capabilities.getMaxAnisotropy(); } catch(e){}
+// cuisson des textes à 800 px/unité (le double) — au-delà, les affiches heurteraient le
+// max texture size 8192 ; les GPUs plafonnés à 2048 (GPU logiciel) gardent la cuisson 400.
+var PX_UNIT = (renderer.capabilities.maxTextureSize || 2048) >= 8192 ? 800 : 400;
+var K_TEX = PX_UNIT / 400;   // facteur de cuisson commun à tous les textes cuits
+
+/* documents (cartes/photos) — générés par scripts/gen_poc_media.py.
+   b64 = data-URI propres pour WebGL sous file:// (Chrome refuse les images file://) ;
+   file sert au panneau DOM en <img> relatif, à poids nul. Absence tolérée (pas de mur nu cassé). */
+var MEDIA = (typeof MUSEE_MEDIA !== "undefined" && MUSEE_MEDIA) || {};
+var MEDIA_IMG = {}, MEDIA_BAKE = {}, MEDIA_LOADED = 0, MEDIA_FAIL = 0, MEDIA_N = 0;
+Object.keys(MEDIA).forEach(function(k){ var t = MEDIA[k]; if (!t.b64) return;
+  MEDIA_N++; MEDIA_BAKE[k] = [];
+  var im = new Image();
+  im.onload = function(){ MEDIA_LOADED++; (MEDIA_BAKE[k]||[]).forEach(function(r){ r.draw(); r.t.needsUpdate = true; }); };
+  im.onerror = function(){ MEDIA_FAIL++; };
+  im.src = t.b64; MEDIA_IMG[k] = im; });
+renderer.setSize(innerWidth, innerHeight);
+document.getElementById("stage").appendChild(renderer.domElement);
+
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(BG);
+scene.fog = new THREE.Fog(BG, 6, 36);                 // brouillard vers le noir : les salles non atteintes s'effacent devant
+var cam = new THREE.PerspectiveCamera(68, innerWidth/innerHeight, .05, 60);
+cam.rotation.order = "YXZ";
+var yaw = 0, pitch = 0, pxCur = 0, pzCur = -1.6;      // arrivée : entrée de salle 1, plein couloir, neutre
+
+scene.add(new THREE.HemisphereLight(0x5c4c38, 0x231b12, 1.5));
+var lamp = new THREE.PointLight(0xffcf94, 20, 12, 1.6); // la lampe du visiteur remplace les projecteurs mobiles
+scene.add(lamp);
+
+function mat(c){ return new THREE.MeshLambertMaterial({ color:c }); }
+var mWall = mat(WALLC), mPart = mat(PARTC), mFloor = mat(FLOORC), mCeil = mat(CEILC);
+function box(w,h,d,x,y,z,m,rotY){ var o = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), m); o.position.set(x,y,z); if (rotY) o.rotation.y = rotY; scene.add(o); return o; }
+
+/* sol / plafond / parois continues : 4 néfs sur le même axe du temps */
+var total = (NROOM-1)*STEP + GEO.DEPTH;
+var XH = GXHalf();
+box(2*XH, .1, total+2, 0, -.05, -total/2+.6, mFloor);
+box(2*XH, .1, total+2, 0, GEO.WALLH+.05, -total/2+.6, mCeil);
+box(.2, GEO.WALLH, total, -XH, GEO.WALLH/2, -total/2+.6, mWall);         // paroi extérieure gauche
+box(.2, GEO.WALLH, total,  XH, GEO.WALLH/2, -total/2+.6, mWall);         // paroi extérieure droite
+box(2*XH, GEO.WALLH, .2, 0, GEO.WALLH/2, FARZ, mWall);                   // fond
+box(2*XH, GEO.WALLH, .2, 0, GEO.WALLH/2, .2, mWall);                     // entrée, derrière le visiteur
+/* cloisons longitudinales entre néfs : pleines SAUF dans une salle commune (place) où
+   elle s'ouvrent — la salle devient transversale et traverse tout le bâtiment */
+for (var nb=0; nb<NEVS.length-1; nb++){
+  var xp = nefX(nb) + GEO.HALF + GEO.PART/2;                    // cloison entre néf nb et nb+1
+  for (var cr=0; cr<NROOM; cr++){
+    var fr = roomRange(cr);
+    if (isComm(cr)) continue;                                   // salle commune : porte transversale ouverte sur toute la fenêtre
+    box(GEO.PART, GEO.WALLH, GEO.DEPTH+.8, xp, GEO.WALLH/2, (fr.z0+fr.z1)/2, mPart);
+  }
+}
+/* cloisons d'ère à porte centrale dans CHAQUE néf, rompues dans les salles communes
+   (une salle commune = la fenêtre du temps OUVRE aussi la porte d'ère) */
+for (var pk=0; pk<NROOM-1; pk++){
+  var zp = -pk*STEP - GEO.DEPTH - GEO.PART/2, sw = GEO.HALF - GEO.DOOR/2;
+  for (var pn=0; pn<NEVS.length; pn++){
+    var xo = nefX(pn);
+    box(sw, GEO.WALLH, GEO.PART, xo-(GEO.DOOR/2+sw/2), GEO.WALLH/2, zp, mPart);
+    box(sw, GEO.WALLH, GEO.PART, xo+(GEO.DOOR/2+sw/2), GEO.WALLH/2, zp, mPart);
+    box(GEO.DOOR, .5, GEO.PART, xo, GEO.WALLH-.25, zp, mPart);
+  }
+}
+/* rails de sol = la grammaire des néfs : un rail par néf (couleur brin), portes dorées aux places */
+function rail(w,d,x,z,col){ box(w,.02,d,x,.011,z,new THREE.MeshBasicMaterial({ color:col })); }
+var RAILC = { ter:0x6b442a, pal:0x1f5741, isr:0x1d4768, occ:0x4a3a24 };
+for (var fk2=0; fk2<NROOM; fk2++){
+  var fr2 = roomRange(fk2);
+  for (var frn=0; frn<NEVS.length; frn++){
+    var xn = nefX(frn);
+    rail(.07, GEO.DEPTH-.8, xn - GEO.HALF/1.1, (fr2.z0+fr2.z1)/2, RAILC[NEVS[frn]]);
+    rail(.07, GEO.DEPTH-.8, xn + GEO.HALF/1.1, (fr2.z0+fr2.z1)/2, RAILC[NEVS[frn]]);
+    box(7, .03, .34, xn, GEO.WALLH-.02, (fr2.z0+fr2.z1)/2, new THREE.MeshBasicMaterial({ color:0x3a3529 }));  // bandeau « cuit »
+  }
+  var sp = new THREE.SpotLight(0xffd296, 46, 15, .8, .55, 1.6);
+  sp.position.set(0, GEO.WALLH-.1, (fr2.z0+fr2.z1)/2 + 2.2);
+  sp.target.position.set(0, .8, (fr2.z0+fr2.z1)/2 + 1.6);
+  scene.add(sp); scene.add(sp.target);
+  var pm = new THREE.PointLight(0xf6d9a4, 10, 11, 1.5);   // plafond chaud : les murs latéraux se lisent à mi-salle
+  pm.position.set(0, GEO.WALLH-.25, (fr2.z0+fr2.z1)/2); scene.add(pm);
+}
+
+/* ---------- textes cuits en textures canvas (l'écran lisant : l'affiche ; le lisant d'assistance : le panneau DOM) ---------- */
+function tex(w,h,draw){
+  var c = document.createElement("canvas"); c.width=w; c.height=h;
+  draw(c.getContext("2d"), w, h);
+  var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  // anti-crénelage des textes cuits : les murs vus de biais sont des surfaces rasantes —
+  // sans filtrage anisotrope, le mip unique les hache (moiré) au lieu de les adoucir.
+  t.anisotropy = MAX_ANISO; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  return t;
+}
+function wrap2(ctx,text,maxW,maxL){
+  var words=String(text).split(/\s+/), lines=[], cur="";
+  for (var i=0;i<words.length;i++){ var tt = cur?cur+" "+words[i]:words[i];
+    if (ctx.measureText(tt).width>maxW && cur){ lines.push(cur); cur=words[i];
+      if (lines.length>=maxL){ lines[maxL-1]+="…"; return lines; } }
+    else cur=tt; }
+  if (cur) lines.push(cur); return lines;
+}
+function bakeDoc(x,w,h,p,med,im){   // affiche-document : en-tête du récit + pièce jointe encadrée + crédit
+  var tint = LANE[p.lane].t;
+  x.fillStyle="#221c14"; x.fillRect(0,0,w,h);
+  x.fillStyle=PERS[p.lane].c; x.fillRect(0,0,w,Math.max(6,h*.024));
+  x.fillStyle=tint; x.font="700 "+Math.round(h*.085)+"px system-ui";
+  x.fillText(yrLbl(EV[p.i][0]), w*.05, h*.135);
+  x.fillStyle="#ece6da"; x.font="600 "+Math.round(h*.072)+"px system-ui";
+  var lines = wrap2(x, titleOf(p.i,p.lane), w*.9, 2);
+  for (var q=0;q<lines.length;q++) x.fillText(lines[q], w*.05, h*.225+q*h*.09);
+  var ix=w*.05, iy=h*.30, iw=w*.9, ih=h*.585;
+  if (im && im.complete && im.naturalWidth){
+    var s=Math.min(iw/im.naturalWidth, ih/im.naturalHeight), dw=im.naturalWidth*s, dh=im.naturalHeight*s;
+    var dx=ix+(iw-dw)/2, dy=iy+(ih-dh)/2;
+    x.fillStyle="#efe9dd"; x.fillRect(dx-3,dy-3,dw+6,dh+6);   // passe-partout clair
+    x.drawImage(im,dx,dy,dw,dh);
+  } else {
+    x.strokeStyle="#5a5041"; x.setLineDash([10,8]); x.strokeRect(ix,iy,iw,ih); x.setLineDash([]);
+    x.fillStyle="#a89c8c"; x.font="600 "+Math.round(h*.05)+"px system-ui";
+    x.fillText("document en cours de chargement", ix+14, iy+ih/2);
+  }
+  var cred = med.credit; while (x.measureText(cred).width > w*.9 && cred.length > 12) cred = cred.slice(0,-2);
+  x.fillStyle="#9a8f7f"; x.font="500 "+Math.round(h*.033)+"px system-ui";
+  x.fillText(cred + (cred!==med.credit ? "…" : ""), w*.05, h*.965);
+}
+function posterTex(p){
+  var wpx = Math.round(p.w*PX_UNIT), hpx = Math.round(p.h*PX_UNIT), tint = LANE[p.lane].t;
+  var med = MEDIA[p.i], im = (med && med.b64) ? MEDIA_IMG[p.i] : null;
+  if (med && med.b64){
+    var t = tex(wpx,hpx,function(x,w,h){ bakeDoc(x,w,h,p,med,im); });
+    if (im && !im.complete) MEDIA_BAKE[p.i].push({ t:t, draw:function(){
+      bakeDoc(t.image.getContext("2d"), t.image.width, t.image.height, p, med, MEDIA_IMG[p.i]); } });
+    return t;
+  }
+  return tex(wpx,hpx,function(x,w,h){
+    x.fillStyle="#221c14"; x.fillRect(0,0,w,h);
+    x.fillStyle=PERS[p.lane].c; x.fillRect(0,0,w,Math.max(6,h*.028));
+    x.fillStyle=tint; x.font="700 "+Math.round(h*.13)+"px system-ui";
+    x.fillText(yrLbl(EV[p.i][0]), w*.06, h*.22);
+    x.fillStyle="#ece6da"; x.font="600 "+Math.round(h*.115)+"px system-ui";
+    var lines = wrap2(x, titleOf(p.i,p.lane), w*.88, 4);
+    for (var q=0;q<lines.length;q++) x.fillText(lines[q], w*.06, h*.42+q*h*.15);
+  });
+}
+function curtainTex(c){
+  var tint = LANE[c.lane].t;
+  var lbl = c.plaza >= 0 && PLAZAS[c.plaza] ? PLAZAS[c.plaza].label : ("place · "+yrOf(c.year));
+  return tex(192,448,function(x,w,h){
+    x.fillStyle="#1c1712"; x.fillRect(0,0,w,h);
+    for (var f=0; f<6; f++){ var g=x.createLinearGradient(f*w/6,0,(f+1)*w/6,0);
+      g.addColorStop(0,"#0e1013"); g.addColorStop(.5,"#1f232a"); g.addColorStop(1,"#0e1013");
+      x.fillStyle=g; x.fillRect(f*w/6,0,w/6,h); }
+    x.fillStyle=PERS[c.lane].c; x.fillRect(0,h*.935,w,h*.03);
+    x.fillStyle=tint; x.font="700 30px system-ui"; x.textAlign="center";
+    x.fillText(String(yrOf(c.year)), w/2, h*.11);
+    x.fillStyle="rgba(236,230,218,.55)"; x.font="500 17px system-ui";
+    x.fillText("rideau du silence", w/2, h*.17);
+    x.font="500 12px system-ui";
+    var lines = wrap2(x, lbl, w-16, 5);
+    for (var q=0;q<lines.length;q++) x.fillText(lines[q], w/2, h*.28+q*13);
+  });
+}
+function labelPlane(wpx,hpx,mw,texObj,x,y,z,rotY){
+  var m = new THREE.Mesh(new THREE.PlaneGeometry(mw, mw*hpx/wpx),
+        new THREE.MeshBasicMaterial({ map:texObj, side:THREE.DoubleSide }));
+  m.position.set(x,y,z); m.rotation.y = rotY||0; scene.add(m); return m;
+}
+
+/* ---------- murs : affiches et rideaux maillés ---------- */
+var hitables = [];
+posters.forEach(function(p){
+  var mesh = new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.h),
+        new THREE.MeshBasicMaterial({ map:posterTex(p) }));
+  mesh.position.set(p.x, p.y, p.z); mesh.rotation.y = p.rotY;
+  scene.add(mesh);
+  var frame = new THREE.Mesh(new THREE.PlaneGeometry(p.w+.1, p.h+.1), mat(0x19140f));
+  frame.position.set(p.x, p.y, p.z); frame.rotation.y = p.rotY;
+  frame.translateZ(-.02);                       // derrière l'affiche, côté mur
+  scene.add(frame);
+  p.mesh = mesh; hitables.push(mesh);
+  mesh.userData = { kind:"poster", i:p.i, lane:p.lane, room:p.room };
+});
+curtains.forEach(function(c){
+  var mesh = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH),
+        new THREE.MeshBasicMaterial({ map:curtainTex(c), side:THREE.DoubleSide }));
+  mesh.position.set(c.x, c.y, c.z); mesh.rotation.y = c.rotY;
+  scene.add(mesh);
+  c.mesh = mesh; hitables.push(mesh);
+  mesh.userData = { kind:"curtain", i:c.i, lane:c.lane, room:c.room };
+});
+/* vitrines : socle + verre + RAIL DORÉ (or = divergence, code de toutes les vues) + trois plaques */
+var mGold = new THREE.MeshBasicMaterial({ color:GOLD });
+var mGlass = new THREE.MeshBasicMaterial({ color:0xe0cda6, transparent:true, opacity:.1, side:THREE.DoubleSide, depthWrite:false });
+cases.forEach(function(v){
+  var g = new THREE.Group(); g.position.set(v.x, 0, v.z); scene.add(g);
+  var ped = new THREE.Mesh(new THREE.BoxGeometry(.66,.95,.5), mat(0x2a231a)); ped.position.y=.475; g.add(ped);
+  var railG = new THREE.Mesh(new THREE.BoxGeometry(.7,.028,.54), mGold); railG.position.y=1.5; g.add(railG);
+  var gl = new THREE.Mesh(new THREE.BoxGeometry(.6,.52,.44), mGlass); gl.position.y=1.24; gl.renderOrder=6; g.add(gl);
+  /* plaque unique en façade du socle — le fait disputé, un cartel lisible depuis le poste */
+  var tt = tex(512*K_TEX,384*K_TEX,function(x,w,h){
+    x.fillStyle="#17130e"; x.fillRect(0,0,w,h);
+    x.fillStyle="#a89c8c"; x.font="700 18px system-ui";
+    x.fillText("FAIT DISPUTÉ — LE DOCUMENT HÉSITE ([?]/[!])", 16, 34);
+    var kk0 = TRACK_KEYS[EV[v.i][1]];
+    x.fillStyle = LANE[kk0].t; x.font="700 21px system-ui";
+    x.fillText(PERS[kk0].short + " · l'affiche du brin", 16, 72);
+    x.fillStyle="#ece6da"; x.font="600 20px system-ui";
+    var lines = wrap2(x, titleOf(v.i, kk0), w-32, 3);
+    for (var q=0;q<lines.length;q++){ x.fillText(lines[q], 26, 100+q*25); }
+  });
+  var pl = new THREE.Mesh(new THREE.PlaneGeometry(.56,.42), new THREE.MeshBasicMaterial({ map:tt }));
+  pl.position.set(0, .62, .2515); g.add(pl);
+  v.mesh = gl; v.group = g; hitables.push(ped); hitables.push(gl);
+  ped.userData = { kind:"case", i:v.i, room:v.room }; gl.userData = ped.userData;
+});
+
+/* ---------- props de vitrine (module de données optionnel props-musee.data.js) ----------
+   Dégradation douce intégrale : module absent → passe silencieuse ; bundle sans GLTFLoader → 'sans-loader'.
+   Contrainte file:// : JAMAIS fetch() du GLB — il est décodé depuis glbBase64 (atob → Uint8Array → parse).
+   Les props sont ajoutées au groupe de la vitrine (raycast non récursif : elles ne peuvent pas être hitables). */
+var __propsStatus = { loaded:false, placed:0, skipped:0, sources:[], error:null };
+var propSources = {};          // nom exact du GLB ('prop_radio') → mesh source
+var propsPlacedNames = [];     // noms des instances posées (assert harnais)
+function propsDecodeGlb(b64){
+  var bin = atob(b64), u8 = new Uint8Array(bin.length);
+  for (var q=0;q<bin.length;q++) u8[q] = bin.charCodeAt(q);
+  return u8;
+}
+function placeProps(){
+  var D = window.__VITRINE_PROPS;
+  cases.forEach(function(v){
+    try {
+      var row = D.rows && D.rows["v"+v.i];
+      if (!row){ __propsStatus.skipped++; return; }
+      var src = propSources["prop_"+row.a];
+      if (!src || !v.group){ __propsStatus.skipped++; return; }
+      var m = src.clone(true);                               // clone simple : pas de skinning, SkeletonUtils inutile
+      m.position.y = 0.95;                                   // plateau du socle (haut du socle = 0,95 m)
+      m.rotation.y = THREE.MathUtils.degToRad(row.r||0);
+      m.name = "prop_"+row.a+"_"+v.i;                        // débogable ; jamais poussé dans hitables
+      v.group.add(m);
+      propsPlacedNames.push(m.name);
+      __propsStatus.placed++;
+    } catch (e) { __propsStatus.skipped++; }                 // une prop pourrie ne tue jamais la passe
+  });
+}
+function propsStart(){
+  try {
+    var D = window.__VITRINE_PROPS;
+    if (!D || !window.THREE) { __propsStatus.error = "absent"; return; }
+    if (typeof THREE.GLTFLoader !== "function") { __propsStatus.error = "sans-loader"; return; }
+    var bytes = propsDecodeGlb(D.glbBase64);
+    new THREE.GLTFLoader().parse(bytes.buffer, "", function(gltf){
+      try {
+        gltf.scene.traverse(function(o){                     // map nom→mesh des 7 sources prop_*
+          if (o.isMesh && /^prop_[a-z]+$/.test(o.name) && !propSources[o.name]) propSources[o.name] = o;
+        });
+        __propsStatus.sources = Object.keys(propSources);
+        __propsStatus.loaded = __propsStatus.sources.length > 0;
+        if (__propsStatus.loaded) placeProps();              // les vitrines existent déjà : parse lancé en fin d'init
+        else __propsStatus.error = "aucune-source";
+      } catch (e) { __propsStatus.error = "placement: " + String((e && e.message) || e); }
+    }, function(e){ __propsStatus.error = "parse: " + String((e && e.message) || e); });
+  } catch (e) { __propsStatus.error = "props: " + String((e && e.message) || e); }
+}
+/* plaqué de salle NEUTRE par-dessus la porte, étiquettes des néfs aux sols — jamais un récit ne rebaptise la salle */
+for (var tk=0; tk<NROOM; tk++){
+  var tera = ERAS[tk], tr = roomRange(tk);
+  labelPlane(1024*K_TEX,112*K_TEX, 4.6, tex(1024*K_TEX,112*K_TEX,function(x,w,h){
+    x.fillStyle="#d9d2c4"; x.font="700 50px system-ui"; x.textAlign="center";
+    x.fillText(tera.label+" · "+tera.a+"–"+Math.floor(tera.b), w/2, h*.66);
+  }), 0, 2.78, tk===0 ? .07 : tr.z0-.03, Math.PI);
+  NEVS.forEach(function(k, ki){                              // étiquette de néf au-dessus de sa porte
+    var xn = nefX(ki), wp = GEO.HALF*.9;
+    labelPlane(1024*K_TEX,72*K_TEX, wp*1.0, tex(1024*K_TEX,72*K_TEX,function(x,w,h){
+      x.fillStyle = LANE[k].t; x.font="700 34px system-ui"; x.textAlign="center";
+      x.fillText(PERS[k].short, w/2, h*.7);
+    }), xn, 2.9, tk===0 ? .22 : tr.z0+GEO.PART+.06, Math.PI);
+  });
+}
+
+/* ---------- stations : posters, rideaux et vitrines, dans l'ordre de marche (gauche → fond → vitrines → droite) ---------- */
+/* de face FORMAT : affiches et rideaux maillés + rails de sol = grammaire apprise une fois */
+function keyOf(kind,i,lane,plaza){ return kind==="poster" ? ("p"+i+"-"+lane) : kind==="curtain" ? ("c"+plaza+"-"+lane) : ("v"+i); }
+posters.forEach(function(p){ p.key = keyOf("poster",p.i,p.lane); });
+curtains.forEach(function(c){ c.key = keyOf("curtain",c.i,c.lane,c.plaza); });
+cases.forEach(function(v){ v.key = keyOf("case",v.i); });
+var allStations = [];
+for (var vk=0; vk<NROOM; vk++){
+  var grp = posters.concat(curtains, cases).filter(function(s){ return s.room===vk; })
+    .sort(function(a,b){ return wallRank(a)-wallRank(b) || b.z-a.z; });   // z décroissant = avancer dans le couloir
+  grp.forEach(function(s){ allStations.push(s); });
+}
+function wallRank(s){ return (s.plaza>=0?0:1); }   // les salles communes d'abord, puis les néfs — puis tri par z
+allStations.forEach(function(s, si){ s.order = si; s.view = stationView(s); });
+/* point de vue d'un poste : à 2 m du support, face à lui, depuis l'intérieur du bâtiment.
+   Les néfs sont à ± rotations ; la salle commune (transversale) se lit depuis son axe. */
+function stationView(s){
+  if (s.kind==="case"){
+    /* vitrine en néf = sur l'axe de la néf (x==axe), à lire depuis cette néf ; salle commune = x=0 transverse */
+    var cx = s.plaza>=0 ? 0 : s.x, vgd = Math.hypot(Math.max(0,Math.abs(s.x)-Math.abs(cx)), 1.35);
+    return { x:cx, z:s.z+1.35, yaw:0, pitch: -Math.atan2(1.62-1.05, vgd) }; }
+  var rx = s.rotY||0, pitch = s.y>2 ? .18 : (s.kind==="curtain" ? .04 : 0);
+  return { x:s.x+Math.sin(rx)*2.0, z:s.z+Math.cos(rx)*2.0, yaw: rx, pitch: pitch };
+}
+
+/* ---------- caméra : sauts de poste (instantanés si l'utilisateur demande « sans animation ») ---------- */
+var glide = null;
+function reduced(){ return matchMedia("(prefers-reduced-motion: reduce)").matches; }
+function normYaw(y){ while (y>Math.PI) y-=2*Math.PI; while (y<-Math.PI) y+=2*Math.PI; return y; }
+function snapTo(v, instant){
+  if (instant===undefined) instant = reduced();
+  var ty = normYaw(v.yaw);
+  if (instant){ pxCur=v.x; pzCur=v.z; yaw=ty; pitch=v.pitch; glide=null; return; }
+  glide = { fx:pxCur, fz:pzCur, fy:yaw, fp:pitch, tx:v.x, tz:v.z, ty:ty, tp:v.pitch, t0:performance.now(), ms:380 };
+}
+function focusStation(s, instant){ snapTo(s.view, instant); openPanel(s); }
+function roomAt(z){ for (var k=0;k<NROOM;k++){ var r = roomRange(k);
+  if (z <= r.z0+1e-3 && z >= r.z1-GEO.PART-1e-3) return k; } return z>0?0:NROOM-1; }
+
+/* ---------- panneau : le fait neutre d'abord, puis le brin qui le raconte (doctrine H adaptée au corpus 4-voix où chaque fait n'a qu'UN brin) ---------- */
+var panelEl = document.getElementById("panel");
+function ownerBlock(i){
+  var k = TRACK_KEYS[EV[i][1]], lv = lvOf(i, k);
+  return '<p class="vx '+k+'"><b><span class="dot '+k+'"></span>'+mEsc(titleOf(i,k))+'</b>'+
+    '<span>'+PERS[k].name+' · '+(lv===2?"récit central":"premier plan")+'</span></p>';
+}
+function backLink(i){ return ""; }   // le corpus 4-voix ne porte plus d'index chapitre/section (voir interne/FRISE-J4-MUSEE-DECISIONS)
+function figFor(i){ var m = MEDIA[i]; if (!m) return "";
+  return '<figure class="doc"><img src="../pictures/'+m.file+'" alt="'+mEsc(m.alt)+'" loading="lazy">'
+    + '<figcaption>document — '+mEsc(m.credit)+'</figcaption></figure>'; }
+function openPanel(s){
+  var html = '<button class="x" aria-label="Fermer">×</button>';
+  if (s.kind==="curtain"){
+    var pz = (s.plaza>=0 && PLAZAS[s.plaza]) ? PLAZAS[s.plaza] : null;
+    html += '<p class="yr">Rideau du silence · '+yrLbl(s.year)+'</p><h2>Le '+mEsc(PERS[s.lane].name.toLowerCase())+' se tait à cette place</h2>'+
+      '<p class="desc">'+(pz?mEsc(pz.label)+' ('+yrOf(pz.y0)+'–'+yrOf(pz.y1)+') — ici les autres récits parlent, ce brin n\'a rien à dire : ':'À ce moment, ')+
+      mEsc(PERS[s.lane].name.toLowerCase())+' n\'accroche rien.</p>'+
+      '<div class="voix"><h3>Pourquoi ce silence&nbsp;?</h3><p class="desc">Le rideau n\'est pas un procès — c\'est la trace, au mur même, de ce que le récit ne raconte pas ici. Question à travailler&nbsp;: que perd un récit à se taire au moment où les autres parlent&nbsp;?</p></div>';
+  } else if (s.kind==="case"){
+    var ev = EV[s.i];
+    html += '<p class="yr">Vitrine · fait disputé · '+yrLbl(ev[0])+'</p><h2>'+mEsc(ev[2])+'</h2>'+
+      '<p class="desc">'+mEsc(ev[3])+'</p><span class="divb">≠ le document lui-même le dispute ([?]/[!])</span>'+ figFor(s.i) +
+      '<div class="voix"><h3>Le fait est marqué disputé dans la source</h3><p class="desc">Le document garde une hésitation : datation, chiffre ou libellé douteux. C\'est souvent là que les récits se séparent le plus.</p></div>';
+  } else {
+    var ev2 = EV[s.i];
+    html += '<p class="yr">'+yrLbl(ev2[0])+'</p><h2>'+mEsc(ev2[2])+'</h2>'+
+      '<p class="desc">'+mEsc(ev2[3])+'</p>'+
+      (divergent(s.i)?'<span class="divb">≠ le document le dispute ([?]/[!])</span>':'')+ figFor(s.i) +
+      '<div class="voix"><h3>Le fait appartient à ce récit</h3>'+ownerBlock(s.i)+'</div>';
+  }
+  html += '<div class="pied">'+backLink(s.i)+'<br>mur&nbsp;: '+(s.kind==="case" ? "vitrine centrale (fait disputé)" : mEsc(PERS[s.lane].name))+'</div>';
+  panelEl.innerHTML = html;
+  panelEl.classList.add("open");
+  panelEl.scrollTop = 0;
+  panelEl.querySelector(".x").addEventListener("click", closePanel);
+  panelEl.__key = s.key;
+  var bd = document.getElementById("badge");
+  bd.textContent = (s.kind==="curtain"?"Rideau · ":"") + (s.kind==="case"?EV[s.i][2]:s.kind==="curtain"?yrLbl(s.year)+" — "+PERS[s.lane].name+" se tait":titleOf(s.i,s.lane));
+  bd.classList.add("show");
+}
+function closePanel(){ panelEl.classList.remove("open"); panelEl.__key=null; document.getElementById("badge").classList.remove("show"); }
+
+/* ---------- stations DOM : Tab dans l'ordre de marche ; l'anneau visible = badge doré + fiche ouverte ---------- */
+var stWrap = document.getElementById("stations");
+allStations.forEach(function(s){
+  var b = document.createElement("button");
+  var txt;
+  if (s.kind==="curtain"){
+    var pz2 = (s.plaza>=0 && PLAZAS[s.plaza]) ? PLAZAS[s.plaza] : null;
+    txt = "Rideau "+yrOf(s.year)+" — le "+PERS[s.lane].name.toLowerCase()+" se tait : "+(pz2?pz2.label:"");
+  } else if (s.kind==="case"){
+    txt = "Vitrine "+yrOf(EV[s.i][0])+" — fait disputé : "+EV[s.i][2];
+  } else {
+    txt = yrLbl(EV[s.i][0])+" — "+titleOf(s.i,s.lane)+" ("+PERS[s.lane].short+")";
+  }
+  b.textContent = txt;
+  b.setAttribute("data-key", s.key);
+  b.addEventListener("focus", function(){ focusStation(s); });
+  stWrap.appendChild(b);
+});
+document.getElementById("skip").addEventListener("click", function(){ var b = stWrap.firstChild; if (b) b.focus(); });
+
+/* ---------- navigateur (lignée C) + minimap : la réentrée par téléportation, et le repli tactile ---------- */
+var navEl = document.getElementById("nav");
+for (var nk=0; nk<NROOM; nk++){
+  (function(k){
+    var b = document.createElement("button");
+    b.innerHTML = "<b>"+ERAS[k].a+"–"+Math.floor(ERAS[k].b)+"</b>"+mEsc(ERAS[k].label);
+    b.addEventListener("click", function(){ teleportRoom(k); });
+    navEl.appendChild(b);
+  })(nk);
+}
+function teleportRoom(k){
+  var r0 = roomRange(k);
+  snapTo({ x:0, z:r0.z0-1.5, yaw:0, pitch:0 });
+  say("Salle "+ERAS[k].label+" · "+ERAS[k].a+"–"+Math.floor(ERAS[k].b));
+}
+var miniSvg = "";
+for (var mk=0; mk<NROOM; mk++){ var mr = roomRange(mk);
+  miniSvg += '<rect class="rm" data-room="'+mk+'" x="8" y="'+(-mr.z0*4+4)+'" width="48" height="'+(GEO.DEPTH*4)+'"/>'; }
+document.getElementById("mini").innerHTML =
+  '<svg viewBox="0 0 64 '+(total*4+16)+'" role="img" aria-label="Plan des salles">'+
+  miniSvg+'<circle class="cam" id="camdot" cx="32" cy="8" r="3.4"/></svg>';
+Array.prototype.forEach.call(document.querySelectorAll("#mini .rm"), function(rc){
+  rc.addEventListener("click", function(){ teleportRoom(+rc.getAttribute("data-room")); });
+});
+var sayT = 0;
+function say(msg){ var s = document.getElementById("say"); s.textContent = msg; s.classList.add("show");
+  clearTimeout(sayT); sayT = setTimeout(function(){ s.classList.remove("show"); }, 2600); }
+
+/* ---------- entrées profondes : ?ch=N / ?ev=i / #sN.S DÉPLACENT LA CAMÉRA (fenêtres calculées sur le corpus, jamais codées) ---------- */
+function stationForEvent(i){
+  for (var q=0;q<posters.length;q++) if (posters[q].i===i) return posters[q];
+  for (var q2=0;q2<curtains.length;q2++) if (curtains[q2].i===i) return curtains[q2];
+  return null;
+}
+function deepLink(){
+  var pr = new URLSearchParams(location.search);
+  var target = null;
+  if (pr.has("ev")){ var i3 = +pr.get("ev"); if (EV[i3]) target = stationForEvent(i3); }
+  if (target){ focusStation(target, true); return; }
+  if (pr.has("ch")){
+    var ch = +pr.get("ch"), ds = [];
+    for (var q4=0;q4<EV.length;q4++) ds.push(EV[q4][0]);
+    if (ds.length){ var mn = Math.min.apply(null, ds);
+      var rk2 = -1;
+      for (var q5=0;q5<ERAS.length;q5++) if (mn>=ERAS[q5].a && mn<ERAS[q5].b) rk2 = q5;
+      teleportRoom(rk2<0 ? NROOM-1 : rk2); return; }
+  }
+  snapTo({ x:0, z:-1.6, yaw:0, pitch:0 }, true);
+}
+
+/* ---------- marche première personne : WASD + regard (souris verrouillée), collisions = bornes des salles ---------- */
+var locked = false, keys = {};
+function panelOpen(){ return panelEl.classList.contains("open"); }
+var menuEl = document.getElementById("menu");
+function menuOpen(){ return menuEl.classList.contains("open"); }
+function openMenu(){ var wasLocked = locked;
+  if (locked) document.exitPointerLock();
+  menuEl.__resumeLock = wasLocked;
+  menuEl.classList.add("open"); paintMenu();
+  document.getElementById("mResume").focus();
+}
+function closeMenu(){ menuEl.classList.remove("open");
+  if (menuEl.__resumeLock) lockCanvas(); menuEl.__resumeLock = false; }
+function paintMenu(){
+  [["mSens",OPT.sens],["mSpd",OPT.spd],["mInv",OPT.inv]].forEach(function(g){
+    document.getElementById(g[0]).querySelectorAll("button").forEach(function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-k")===g[1] ? "true" : "false"); }); });
+}
+[["mSens","sens"],["mSpd","spd"],["mInv","inv"]].forEach(function(g){
+  document.getElementById(g[0]).addEventListener("click", function(e){
+    var b = e.target.closest("button"); if (!b) return;
+    OPT[g[1]] = b.getAttribute("data-k"); saveOpts(); paintMenu(); });
+});
+document.getElementById("mResume").addEventListener("click", closeMenu);
+menuEl.addEventListener("click", function(e){ if (e.target===menuEl) closeMenu(); });
+document.addEventListener("keydown", function(e){
+  if (e.key==="Escape"){ if (locked) document.exitPointerLock();
+    if (panelOpen()){ closePanel(); return; }
+    if (menuOpen()){ closeMenu(); return; }
+    var w = document.getElementById("welcome");
+    if (!w.classList.contains("gone")){ w.classList.add("gone"); return; }
+    openMenu(); return; }
+  if (e.key==="?"||e.key==="h"||e.key==="H"){ document.getElementById("welcome").classList.remove("gone"); return; }
+  keys[e.key.toLowerCase()] = true;
+  if (locked && e.key.toLowerCase()==="e" && nearStation && !panelOpen()){ focusStation(nearStation); e.preventDefault(); }
+});
+document.addEventListener("keyup", function(e){ keys[e.key.toLowerCase()] = false; });
+document.addEventListener("mousemove", function(e){
+  if (!locked) return;
+  nudgeLook(e.movementX, e.movementY);
+});
+var OPTS_SENS = { douce:.0015, normale:.0023, rapide:.0034 };
+var OPTS_SPD  = { lente:1.8, normale:2.7, rapide:3.9 };
+var OPT = (function(){ var d = { sens:"normale", spd:"normale", inv:"normal" };
+  try { var s = JSON.parse(localStorage.getItem("musee-opts-v1") || "{}");
+    if (s && typeof s === "object"){
+      if (OPTS_SENS[s.sens]) d.sens = s.sens;
+      if (OPTS_SPD[s.spd]) d.spd = s.spd;
+      if (s.inv === "inverse") d.inv = "inverse";
+    } } catch(e){}
+  return d; })();
+function saveOpts(){ try { localStorage.setItem("musee-opts-v1", JSON.stringify(OPT)); } catch(e){} }
+function nudgeLook(dx,dy){   // regard : la scène suit la souris ; porté par l'API harnais pour vérifier les signes
+  var s = OPTS_SENS[OPT.sens] || OPTS_SENS.normale;
+  yaw = normYaw(yaw - dx*s);
+  pitch = mClamp(pitch + (OPT.inv === "inverse" ? 1 : -1)*dy*s, -GEO.PITCH, GEO.PITCH);
+}
+function lockCanvas(){ try { var pr = renderer.domElement.requestPointerLock();   // jamais automatique : geste explicite ; Chrome impose un court cooldown après Échap
+  if (pr && pr.catch) pr.catch(function(){}); } catch(e){} }
+renderer.domElement.addEventListener("click", function(){ if (!locked && !menuOpen()) lockCanvas(); });
+document.addEventListener("pointerlockchange", function(){
+  locked = document.pointerLockElement === renderer.domElement;
+  document.body.classList.toggle("locked", locked);
+});
+/* zone praticable : intérieurs de salles + sas de porte (largeur 2,6 → corps 1,8) ; corps de 0,55 m de rayon */
+function inZone(x,z){
+  if (Math.abs(x) > GEO.HALF-.55) return false;
+  if (z > 0.02 || z < FARZ+.75) return false;
+  for (var k=0;k<NROOM;k++){ var r = roomRange(k);
+    if (z <= r.z0 && z >= r.z1) return true;
+    if (k<NROOM-1 && z < r.z1 && z >= r.z1-GEO.PART && Math.abs(x) <= GEO.DOOR/2-.4) return true; }
+  return false;
+}
+var SPD = 2.7;   // référence historique ; la vitesse réelle vient de OPT (menu Échap)
+function spdNow(){ return OPTS_SPD[OPT.spd] || SPD; }
+function step(dt){
+  if (locked && !panelOpen() && !glide){
+    var f = (keys["z"]||keys["w"]||keys["arrowup"]?1:0) - (keys["s"]||keys["arrowdown"]?1:0);
+    var r2 = (keys["q"]||keys["a"]?1:0) - (keys["d"]?1:0);
+    if (keys["arrowleft"]) yaw = normYaw(yaw + 1.7*dt);
+    if (keys["arrowright"]) yaw = normYaw(yaw - 1.7*dt);
+    if (f || r2){
+      var fx = -Math.sin(yaw), fz = -Math.cos(yaw);         // avant
+      var lx = -Math.cos(yaw), lz = Math.sin(yaw);          // gauche (up × avant)
+      var vx = fx*f + lx*r2, vz = fz*f + lz*r2, n = Math.hypot(vx,vz)||1, d = spdNow()*dt/n;
+      var nx = pxCur + vx*d, nz = pzCur + vz*d;
+      if (inZone(nx, pzCur)) pxCur = nx;                     // glissement le long des murs
+      if (inZone(pxCur, nz)) pzCur = nz;
+    }
+  }
+  if (glide){
+    var t = Math.min(1, (performance.now()-glide.t0)/glide.ms), e2 = t*t*(3-2*t);
+    pxCur = glide.fx + (glide.tx-glide.fx)*e2; pzCur = glide.fz + (glide.tz-glide.fz)*e2;
+    yaw = normYaw(glide.fy + (glide.ty-glide.fy)*e2); pitch = glide.fp + (glide.tp-glide.fp)*e2;
+    if (t>=1) glide = null;
+  }
+}
+
+/* ---------- affordance E : la station la plus proche à portée de main ---------- */
+var nearStation = null;
+var affordEl = document.getElementById("afford");
+function refreshNear(){
+  var best = null, bd = 2.4;
+  for (var q=0;q<allStations.length;q++){ var s = allStations[q];
+    var d = Math.hypot(s.x-pxCur, s.z-pzCur);
+    if (d < bd){ bd = d; best = s; } }
+  nearStation = best;
+  if (best && !panelOpen() && !glide){
+    affordEl.innerHTML = "<kbd>E</kbd> " + mEsc(best.kind==="case" ? ("vitrine · "+EV[best.i][2])
+      : best.kind==="curtain" ? ("rideau du "+PERS[best.lane].short.toLowerCase())
+      : titleOf(best.i,best.lane));
+    affordEl.style.display = "block";
+  } else affordEl.style.display = "none";
+}
+
+/* ---------- boucle ---------- */
+var last = performance.now(), curRoom = -1;
+function frame(now){
+  requestAnimationFrame(frame);
+  var dt = Math.min(.05, (now-last)/1000); last = now;
+  step(dt);
+  cam.position.set(pxCur, GEO.EYE, pzCur);
+  cam.rotation.y = yaw; cam.rotation.x = pitch;
+  lamp.position.set(pxCur, GEO.EYE+.2, pzCur);
+  renderer.render(scene, cam);
+  refreshNear();
+  var rm = roomAt(pzCur);
+  if (rm !== curRoom){ curRoom = rm;
+    Array.prototype.forEach.call(navEl.children, function(b, bi){ b.setAttribute("aria-current", bi===rm ? "true":"false"); });
+    if (curRoom>0 || initialized) say("Salle "+ERAS[rm].label+" · "+ERAS[rm].a+"–"+Math.floor(ERAS[rm].b)); }
+  var cd = document.getElementById("camdot");
+  if (cd){ cd.setAttribute("cy", mClamp(-pzCur*4+8, 6, total*4+10)); cd.setAttribute("cx", 32 + pxCur*1.6); }
+}
+var initialized = false;
+addEventListener("resize", function(){ cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+/* ---------- accueil : la marche est un choix, jamais un réflexe ---------- */
+var welEl = document.getElementById("welcome");
+document.getElementById("bWalk").addEventListener("click", function(){
+  welEl.classList.add("gone"); lockCanvas();
+});
+document.getElementById("bStations").addEventListener("click", function(){
+  welEl.classList.add("gone"); var b = stWrap.firstChild; if (b) b.focus();
+});
+welEl.addEventListener("click", function(e){ if (e.target===welEl) welEl.classList.add("gone"); });
+
+/* ---------- API de harnais (motif __h3d/__i3d) : inventaires, caméra, raycast ---------- */
+window.__musee = {
+  state: function(){ return { room:roomAt(pzCur), x:pxCur, z:pzCur, yaw:yaw, pitch:pitch,
+      locked:!!document.pointerLockElement, gliding:!!glide, reduced:reduced(), panel:panelEl.__key||null,
+      aa:{ msaa:!!(renderer.getContext().getContextAttributes()||{}).antialias, aniso:MAX_ANISO, pxu:PX_UNIT, maxTex:renderer.capabilities.maxTextureSize },
+      menu:menuOpen(), opts:{ sens:OPT.sens, spd:OPT.spd, inv:OPT.inv },
+      media:{ docs:Object.keys(MEDIA).length, baked:MEDIA_N, loaded:MEDIA_LOADED, fail:MEDIA_FAIL } }; },
+  mediaTable: MEDIA,   // lecture harnais : inventaire des documents (clefs = index d'event)
+  rooms: function(){ return ERAS.map(function(e,k){ var r = roomRange(k);
+      return { k:k, label:e.label, a:e.a, b:e.b, z0:r.z0, z1:r.z1, comm:isComm(k), xL:-GXHalf(), xR:GXHalf(), nevs:NEVS.slice() };
+    }); },
+  posters: function(){ return posters.map(function(p){ return { i:p.i, lane:p.lane, room:p.room, x:p.x, z:p.z, y:p.y,
+      lv:p.lv, key:p.key, row:p.row, year:EV[p.i][0], plaza:(p.plaza===undefined?-1:p.plaza), target:p.target, w:p.w, h:p.h, scale:p.scale }; }); },
+  curtains: function(){ return curtains.map(function(c){ return { lane:c.lane, room:c.room, x:c.x, z:c.z, y:c.y, key:c.key, year:c.year, plaza:c.plaza, w:c.w }; }); },
+  cases: function(){ return cases.map(function(c){ return { i:c.i, room:c.room, x:c.x, z:c.z, key:c.key, year:EV[c.i][0], plaza:(c.plaza===undefined?-1:c.plaza) }; }); },
+  counts: function(){
+    var rooms = [];
+    var nDiv = 0;
+    for (var k=0;k<NROOM;k++){ var era = ERAS[k];
+      var per = {};
+      TRACK_KEYS.forEach(function(kk){ per[kk] = 0; });
+      posters.forEach(function(p){ if (p.room===k) per[p.lane]++; });
+      var o = { room:k, per:per, posters: posters.filter(function(p){return p.room===k;}).length,
+        curtains: curtains.filter(function(c){return c.room===k;}).length,
+        cases: cases.filter(function(c){return c.room===k;}).length }; rooms.push(o); }
+    for (var i=0;i<EV.length;i++) if (divergent(i)) nDiv++;
+    return { corpus:EV.length,
+      postersPerBrin: TRACK_KEYS.map(function(kk){ return { k:kk, n: posters.filter(function(p){return p.lane===kk;}).length,
+        book: EV.filter(function(e){ return TRACK_KEYS[e[1]]===kk; }).length }; }),
+      curtainSum: curtains.length,
+      nDiv: nDiv,
+      rooms: rooms };
+  },
+  stations: function(){ return allStations.map(function(s){ return { key:s.key, kind:s.kind, i:s.i, lane:s.lane||null, room:s.room, order:s.order, view:s.view }; }); },
+  focus: function(key, instant){ var s = null;
+    for (var q=0;q<allStations.length;q++) if (allStations[q].key===key) s = allStations[q];
+    if (s) focusStation(s, instant); return !!s; },
+  teleportRoom: teleportRoom,
+  nudgeLook: nudgeLook,
+  rayHit: function(nx,ny){ var rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(nx,ny), cam);
+    var hit = rc.intersectObjects(hitables, false)[0];
+    return hit ? { kind:hit.object.userData.kind, i:hit.object.userData.i, lane:hit.object.userData.lane||null,
+      room:hit.object.userData.room, dist:hit.distance } : null; },
+  panel: function(){ var a = panelEl.querySelector(".pied a");
+    return { open:panelEl.classList.contains("open"), key:panelEl.__key||null,
+      backHref: a ? a.getAttribute("href") : null }; },
+  curtainH: CH,   // hauteur des rideaux, exposée pour que J2f borne sur la valeur réelle et non un 1,15 codé en dur
+  props: function(){ return { loaded:__propsStatus.loaded, placed:__propsStatus.placed,
+      skipped:__propsStatus.skipped, error:__propsStatus.error,
+      sources: __propsStatus.sources.slice(),                 // noms des sources trouvées dans le GLB
+      placedNames: propsPlacedNames.slice(),                  // instances posées (regex harnais)
+      inHitables: hitables.filter(function(h){ return /^prop_/.test(h.name); }).length }; },
+  geo: GEO
+};
+
+/* ---------- premier rendu, puis entrées profondes ---------- */
+propsStart();   // props de vitrine : parse async du GLB (si module présent) — placement dans le callback, vitrines déjà construites
+deepLink();
+initialized = true;
+requestAnimationFrame(frame);
+
+} catch (err) {
+  console.error(err);
+  fallbackOn();
+}
+})();
+</script>
+<!-- BEGIN commun:frise-outils -->
+<nav class="frise-outils" aria-label="Navigation vers le kit">
+  <a href="../rapport/rapport_FR.html">← Kit pédagogique</a>
+  <a href="index-comparatif.html">Comparer les vues</a>
+</nav>
+<style>
+  .frise-outils{display:flex;flex-wrap:wrap;gap:4px 16px;background:var(--card,#fff);border-top:1px solid var(--border,#ccc);padding:9px 16px 0;font-size:12px}
+  .frise-outils a{color:var(--accent,#9a511c);text-decoration:none}
+  .frise-outils a:hover{text-decoration:underline}
+</style>
+<!-- END commun:frise-outils -->
+<!-- BEGIN commun:pied -->
+<footer class="pied-commun">
+  <p><b>Outil pédagogique Israël–Palestine</b> · réalisé par le GT (Groupe de travail) · Licence <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr">CC BY-NC-SA 4.0</a></p>
+  <p>Dernière mise à jour de cette page : <time datetime="2026-12-01">1er décembre 2026</time> · <a href="../rapport/NOUVEAUTES.html">Nouveautés du kit</a> · <a href="https://github.com/Coualafool/GT_conflits">github.com/Coualafool/GT_conflits</a></p>
+</footer>
+<style>
+  .pied-commun{max-width:var(--maxw,880px);margin:64px auto 0;padding:16px 22px 48px;border-top:1px solid var(--border);color:var(--faint);font-size:12.5px;line-height:1.7}
+  .pied-commun p{margin:3px 0}
+  .pied-commun a{color:var(--muted)}
+  .pied-commun a:hover{color:var(--ink)}
+</style>
+
+<style>
+  /* pied compact (pages-frise -- inject_common.py) */
+  .pied-commun{border-top:0;margin:0;padding:3px 16px 9px;font-size:12px;line-height:1.5;color:var(--muted,#555);background:var(--card,#fff)}
+  .pied-commun p{display:inline}
+  .pied-commun p+p::before{content:" · "}
+</style>
+<!-- END commun:pied -->
+</body>
+</html>
