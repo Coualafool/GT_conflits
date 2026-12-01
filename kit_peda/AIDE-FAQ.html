@@ -157,7 +157,8 @@
     <div class="badges">
       <span class="badge"><b>11 chapitres</b> · 56 séquences</span>
       <span class="badge"><b>9 chantiers</b> transversaux</span>
-      <span class="badge"><b>93 événements</b> × 3 récits (frise)</span>
+      <span class="badge"><b>17 vues de frise</b> — zoom, récits, musées 3D</span>
+      <span class="badge"><b>2 corpus</b> · 93 événements × 3 récits · 91 faits × 4 voix</span>
       <span class="badge"><b>34 visuels</b> sous licence vérifiée</span>
       <span class="badge"><b>100&nbsp;% hors-ligne</b> — aucun serveur</span>
       <span class="badge"><b>CC BY-NC-SA 4.0</b></span>
@@ -175,7 +176,7 @@
     <li><a href="#ouvrir">Comment l’ouvrir</a></li>
     <li><a href="#interieur">La carte du dossier</a></li>
     <li><a href="#chapitre">Anatomie d’un chapitre</a></li>
-    <li><a href="#frise">La frise des 93 événements</a></li>
+    <li><a href="#frise">Les frises : 17 vues, deux corpus</a></li>
     <li><a href="#chantiers">Les 9 chantiers (composants A–I)</a></li>
     <li><a href="#editorial">Les règles éditoriales à connaître</a></li>
     <li><a href="#roles">Qu’en faire — selon votre rôle</a></li>
@@ -198,8 +199,8 @@
     <div class="a">C’est voulu&nbsp;: chaque donn&eacute;e porte sa <b>(source, date)</b> en clair, et une carte affiche la date &agrave; laquelle elle a &eacute;t&eacute; dress&eacute;e — le kit pr&eacute;f&egrave;re une date honn&ecirc;te &agrave; une fausse actualit&eacute;. Si une donn&eacute;e vous para&icirc;t trop ancienne ou inexacte, <a href="discord/rejoindre-discord.html">signalez-la sur le Discord</a>&nbsp;; la mise &agrave; jour est organis&eacute;e (composant&nbsp;C). Voir <a href="#editorial">&sect;&nbsp;7</a>.</div></details>
   <details class="q" id="q-etages"><summary>Que sont les &laquo;&nbsp;trois &eacute;tages&nbsp;&raquo; de l’encadr&eacute; Honn&ecirc;tet&eacute;&nbsp;?</summary>
     <div class="a"><b>&Eacute;tabli</b> (les faits sourc&eacute;s), <b>Interpr&eacute;tation</b> (ce que les analystes en d&eacute;duisent), <b>R&eacute;cits disput&eacute;s</b> (l&agrave; o&ugrave; les m&eacute;moires s’affrontent). C’est la colonne vertébrale du kit&nbsp;: en classe, nommer l’&eacute;tage o&ugrave; l’on se trouve avant de d&eacute;battre. Voir <a href="#chapitre">&sect;&nbsp;4</a>.</div></details>
-  <details class="q" id="q-recits"><summary>Dans la frise, pourquoi les trois r&eacute;cits ne racontent-ils pas les m&ecirc;mes &eacute;v&eacute;nements&nbsp;?</summary>
-    <div class="a">Parce qu’un r&eacute;cit qui raconterait les 93 &eacute;v&eacute;nements ne serait plus un r&eacute;cit, mais une liste. <b>Chaque r&eacute;cit exclut des faits</b> et nomme les &eacute;poques &agrave; sa fa&ccedil;on — c’est pr&eacute;cis&eacute;ment ce qu’on montre&nbsp;: la s&eacute;lection fait le r&eacute;cit. Voir <a href="#frise">&sect;&nbsp;5</a>.</div></details>
+  <details class="q" id="q-recits"><summary>Dans la frise, pourquoi les récits (ou «&nbsp;voix&nbsp;») ne racontent-ils pas les mêmes événements&nbsp;?</summary>
+    <div class="a">Parce qu’un récit qui raconterait tout ne serait plus un récit, mais une liste. Dans le corpus historique (93 événements), <b>chaque récit exclut des faits</b> et nomme les époques à sa façon. Dans le corpus «&nbsp;Outil péda&nbsp;» (91 faits), chaque fait n’appartient qu’à une seule voix&nbsp;: <b>le silence des autres est montré</b> (rideaux sur les parois muettes). Les deux grammaires enseignent la même chose — la sélection et le silence font le récit. Voir <a href="#frise">&sect;&nbsp;5</a>.</div></details>
   <details class="q" id="q-modifier"><summary>Pouvons-nous adapter le kit pour nos classes, publier nos versions&nbsp;?</summary>
     <div class="a">Oui&nbsp;: licence <b>CC BY-NC-SA 4.0</b> — modification et repartage autorisés, en cr&eacute;ditant, sans usage commercial, &agrave; licence identique. Deux garde-fous&nbsp;: conservez les mentions de licence des images (chaque visuel a la sienne) et ne supprimez pas les <code>(source, date)</code>. Voir <a href="#contribuer">&sect;&nbsp;9</a> et <a href="#licence">&sect;&nbsp;10</a>.</div></details>
   <details class="q" id="q-commun"><summary>Je vois des &laquo;&nbsp;BEGIN commun:…&nbsp;&raquo; dans le code. J’y touche&nbsp;?</summary>
@@ -261,10 +262,12 @@
 <span class="d">├── chapitres/</span>                 <span class="c">11 pages · 56 séquences · 30 figures sourcées</span>
 │   └── chapitre-N-espace.html  <span class="c">N = 1 à 11</span>
 <span class="d">├── composants/</span>                <span class="c">9 chantiers transversaux A → I</span>
-<span class="d">├── frise/</span>                     <span class="c">la frise temporelle interactive (93 événements)</span>
-│   ├── poc-A-niveaux.html      <span class="c">lecture par paliers (la vue de référence)</span>
+<span class="d">├── frise/</span>                     <span class="c">17 vues du temps · 2 corpus · zoom, récits, musées 3D</span>
+│   ├── index-comparatif.html   <span class="c">le carrefour : choisir sa vue (à ouvrir en premier)</span>
+│   ├── poc-A-niveaux.html      <span class="c">« zoom en hauteur » — la vue historique</span>
 │   ├── perspective-G-fusion.html <span class="c">« trois récits » en une vue (la plus aboutie)</span>
-│   └── index-comparatif.html   <span class="c">comparer les 4 variantes de frise</span>
+│   ├── perspective-J-musee.html <span class="c">musée 3D marchable — 4 voix (famille J·K·L·M·N)</span>
+│   └── explications.html       <span class="c">toutes les variantes explorées, intentions de design</span>
 <span class="d">├── pictures/</span>                  <span class="c">34 cartes &amp; photos + README + manifeste licences</span>
 <span class="d">├── discord/</span>                   <span class="c">mode d’emploi pour rejoindre le Discord du projet</span>
 └── scripts/                    <span class="c">outils de fabrication (réservés aux contributeurs)</span>
@@ -277,8 +280,8 @@
       <td>Le cœur du kit. Un chapitre = une séance ou deux ; une séquence = une activité.</td></tr>
     <tr><td><b>composants/</b></td><td class="num">9 pages (A–I)</td>
       <td>Les «&nbsp;chantiers&nbsp;» transversaux : noyau élèves, kit d’animation, actualité, différenciation, labo médias, évaluation, charte, livraison, gouvernance.</td></tr>
-    <tr><td><b>frise/</b></td><td class="num">10 pages · 93 evt</td>
-      <td>La frise chronologique interactive, avec ses 3 récits et 4 variantes de lecture.</td></tr>
+    <tr><td><b>frise/</b></td><td class="num">20 pages · 17 vues</td>
+      <td>Toutes les mises en scène du temps : variantes de zoom «&nbsp;rien ne disparaît&nbsp;», perspectives à récits, musées 3D marchables sur le corpus du document.</td></tr>
     <tr><td><b>pictures/</b></td><td class="num">13 générées · 19 Commons · 2 photos</td>
       <td>Réserve d’images sous licence vérifiée, chacune documentée (source, date, licence) dans le README et le manifeste.</td></tr>
     <tr><td><b>discord/</b></td><td class="num">1 page</td>
@@ -305,49 +308,78 @@
   vers la séquence précédente/suivante, et en pied de chapitre un bloc
   <strong>«&nbsp;Notes &amp; ressources&nbsp;»</strong>. Chaque affirmation chiffrée porte son
   attribution en ligne <code>(source, date)</code> — c’est une règle du kit, pas un ornement.</p>
-  <h3>Raccourcis de navigation (partout dans le kit)</h3>
+  <h3>Raccourcis de navigation (chapitres &amp; composants)</h3>
   <ul>
     <li><kbd>E</kbd> / <kbd>R</kbd> — tout <strong>É</strong>tendre / tout <strong>R</strong>eplier
-      (pratique avant de projeter ou d’imprimer).</li>
+      (pratique avant de projeter ou d’imprimer) — sur les 11 chapitres et les 9 composants.</li>
     <li><kbd>P</kbd> ou le bouton 📽️ <strong>Projection</strong> — masque les éléments d’interface
-      pour la vidéoprojection.</li>
+      pour la vidéoprojection (chapitres et composants&nbsp;; en mode séance, <kbd>→</kbd>/<kbd>Espace</kbd>
+      enchaînent les séquences).</li>
     <li><kbd>Ctrl</kbd>+<kbd>P</kbd> — impression A4 soignée : les séquences repliées
-      s’ouvrent automatiquement à l’impression.</li>
+      s’ouvrent automatiquement à l’impression (partout, frise comprise).</li>
   </ul>
   <h3>Les liens «&nbsp;intelligents&nbsp;» entre chapitres et frise</h3>
   <p>Chaque chapitre a un bouton <em>«&nbsp;🕰 Frise des récits&nbsp;»</em> qui ouvre la frise
-  exactement sur la plage de dates du chapitre (<code>?ch=4</code>) ; et dans la frise, chaque
-  événement renvoie vers la séquence du chapitre qui le traite. Le trajet aller-retour
-  cours ↔ frise est donc toujours ouvert.</p>
+  exactement sur la plage de dates du chapitre (<code>?ch=4</code>). Dans les vues fondées sur le
+  corpus 93 événements, chaque événement renvoie vers la séquence du chapitre qui le traite —
+  l’aller-retour cours ↔ frise est ouvert. Dans les musées du corpus «&nbsp;Outil péda&nbsp;», les
+  faits viennent du document et non des chapitres&nbsp;: le retour au kit se fait par le bandeau
+  en haut de chaque vue.</p>
 </section>
 
 <section id="frise">
-  <h2><span class="n">5</span>La frise : 93 événements, trois récits</h2>
+  <h2><span class="n">5</span>Les frises du conflit : 17 vues, deux corpus</h2>
   <hr class="under">
-  <p>La frise (<code>frise/</code>) est le module le plus interactif du kit : 93 événements
-  datés, du mandat ottoman à aujourd’hui, chacun rattaché à une séquence du kit. Sa règle
-  éditoriale&nbsp;: <strong>aucun récit ne raconte les 93 événements</strong> — chacun exclut
-  des faits, et un fait contesté y entre comme <em>menace vécue</em>, jamais comme page
-  blanche. C’est voulu&nbsp;: on montre la sélection, pas l’exhaustivité.</p>
+  <p>Le module <code>frise/</code> est le plus interactif du kit. Il repose sur <strong>deux
+  corpus</strong>, soumis à la même règle éditoriale&nbsp;: <strong>aucun récit ne raconte tout</strong>.
+  Ce que chacun exclut — ou laisse silencieux — est lui-même l’objet d’enseignement.</p>
   <table>
-    <tr><th>Page</th><th>Lecture proposée</th></tr>
-    <tr><td><code>poc-A-niveaux.html</code></td><td>La vue de référence : paliers de
-      complexité (essentiel → intermédiaire → détaillé), zoom molette, glisser, double-clic,
-      boutons «&nbsp;N dernières années&nbsp;», minimap, panneau de détail.</td></tr>
-    <tr><td><code>perspective-G-fusion.html</code></td><td>La vue «&nbsp;trois récits&nbsp;» la
-      plus aboutie : un événement, trois façons de le nommer, de le dater, de le périodiser —
-      <em>Récit palestinien</em>, <em>Récit israélien</em>, <em>Vue occidentale</em>, avec leurs
-      découpages d’époques propres. Le choc pédagogique recherché&nbsp;: les <strong>dates
-      elles-mêmes</strong> diffèrent selon le récit.</td></tr>
-    <tr><td><code>perspective-D-triptyque.html</code> / <code>E-bascule</code> / <code>F-tresse</code></td>
-      <td>Trois autres mises en scène des trois récits : trois frises empilées / bascule l’une
-      après l’autre / trois colonnes comparées.</td></tr>
-    <tr><td><code>index-comparatif.html</code></td><td>Le carrefour pour choisir sa variante
-      (lignes, grappes, liste…) — à ouvrir en réunion d’équipe pour décider collectivement.</td></tr>
+    <tr><th>Corpus</th><th>Ce que c’est</th><th>Les vues qui le montent</th></tr>
+    <tr><td><b>93 événements<br>× 3 récits</b></td>
+      <td>Le corpus historique du kit, du mandat ottoman à aujourd’hui&nbsp;; chaque événement est
+      rattaché à une séquence. Trois récits — palestinien, israélien, occidental — chacun exclut
+      des faits, nomme les époques à sa façon&nbsp;: le choc pédagogique, c’est que <strong>les
+      dates elles-mêmes</strong> diffèrent selon le récit.</td>
+      <td>Zooms «&nbsp;rien ne disparaît&nbsp;» (A lignes par ère / B grappes / C navigateur +
+      liste)&nbsp;; perspectives de récits (D triptyque, E bascule, F tresse, G fusion, H tresse
+      3D, I hélice, I⁺ hélice élargie).</td></tr>
+    <tr><td><b>91 faits<br>× 4 voix</b></td>
+      <td>La transcription fidèle du document de référence «&nbsp;Outil péda n°5&nbsp;» — coquilles
+      et marques [?]/[!] conservées telles qu’elles s’affichent. Quatre voix — Palestine,
+      Yichouv/Israël, regard occidental–ONU, territoire. Chaque fait n’appartient qu’à une
+      seule voix&nbsp;: <strong>le silence des autres est montré</strong> (rideaux sur les parois
+      muettes).</td>
+      <td>I² la tresse du document (déroulée, vertical)&nbsp;; et les <strong>musées 3D
+      marchables</strong> — J Le Musée des récits (sept salles d’époque), K Les Quatre Allées,
+      L Le Chapelet du temps, M La Ligne du temps (une seule allée, une salle par fait),
+      N Le Musée ×4.</td></tr>
   </table>
-  <p class="dim">Dans la frise&nbsp;: <kbd>?</kbd> ou <kbd>h</kbd> rappelle l’aide, <kbd>Échap</kbd>
-  ferme le panneau, flèches et molette déplacent le temps. Un événement sélectionné propose le
-  lien <em>«&nbsp;voir la séquence&nbsp;»</em> vers le chapitre correspondant.</p>
+  <div class="box"><b>Où entrer&nbsp;: <code>index-comparatif.html</code>.</b>
+  Le bouton de la page d’accueil <em>«&nbsp;🕰 Frises du conflit — 17 vues&nbsp;»</em> mène à ce
+  carrefour&nbsp;: c’est là qu’on choisit sa vue (utile aussi en réunion d’équipe pour décider
+  collectivement). Chaque vue ramène au comparatif, et le comparatif ramène au kit.</div>
+  <table>
+    <tr><th>Quelques vues clés</th><th>Lecture proposée</th></tr>
+    <tr><td><code>poc-A-niveaux.html</code></td><td>La vue historique du kit («&nbsp;zoom en
+      hauteur&nbsp;») : paliers de complexité — dézoomé, les ères seules&nbsp;; zoomé, tous les
+      événements et les mois. Molette, glisser, double-clic, minimap, panneau de détail.</td></tr>
+    <tr><td><code>perspective-G-fusion.html</code></td><td>La vue «&nbsp;trois récits&nbsp;» la
+      plus aboutie&nbsp;: en haut le navigateur temporel, en bas la tresse des trois récits — un
+      même fait, trois façons de le nommer et de le périodiser.</td></tr>
+    <tr><td><code>perspective-J-musee.html</code></td><td>Le musée marchable&nbsp;: sept salles
+      d’époque, 91 affiches sur les parois des quatre voix, vitrines dorées pour les divergences
+      du document. Les autres musées (K, L, M, N) montent le même corpus dans des bâtiments
+      différents.</td></tr>
+    <tr><td><code>explications.html</code></td><td>Le rapport illustré de toutes les variantes
+      explorées&nbsp;: capture, intention de design, ce qu’on en retient. Utile pour comprendre
+      pourquoi chaque vue est faite comme elle est.</td></tr>
+  </table>
+  <p class="dim">Dans les frises&nbsp;: <kbd>?</kbd> ou <kbd>h</kbd> rappelle l’aide,
+  <kbd>Échap</kbd> ferme le panneau, molette et flèches déplacent le temps. Dans les musées
+  3D&nbsp;: souris pour regarder, <kbd>ZQSD</kbd>/<kbd>WASD</kbd> pour marcher — ou le
+  navigateur de l’écran pour passer de salle en salle sans se déplacer&nbsp;; <kbd>Échap</kbd>
+  ouvre le menu des options de caméra. Une vue 3D qui refuse de tourner sur une vieille machine
+  bascule d’elle-même vers la vue liste.</p>
 </section>
 
 <section id="chantiers">
@@ -389,6 +421,10 @@
     <code>pictures/README.md</code> et <code>manifest_downloads.json</code> disent pour chaque
     fichier sa source, son auteur et sa licence. Une photo non identifiée n’entre pas dans le
     kit, même «&nbsp;en attendant&nbsp;».</li>
+    <li><strong>Les corpus transcrits ne sont pas réécrits.</strong> Le corpus de frise
+    «&nbsp;Outil péda n°5&nbsp;» est la transcription <em>fidèle</em> du document&nbsp;: ses
+    coquilles et ses marques [?]/[!] sont conservées et affichées comme telles — c’est le
+    document qui parle, pas nous&nbsp;; les corriger en silence serait falsifier la source.</li>
     <li><strong>L’honnêteté sur l’état.</strong> Le journal <code>rapport/NOUVEAUTES.html</code>
     retrace mois par mois ce qui a changé dans le kit — pratique pour savoir ce qui est récent
     et ce qui a été repris récemment.</li>
@@ -436,15 +472,18 @@
   <div class="role"><h4>Maintenance / fabrication <span class="who">— scripts, packaging</span></h4>
     <ul>
       <li><code>scripts/make_distrib.sh</code> — fabrique le zip testeur complet
-      (pages + pictures + frise + discord, ~12 Mo).</li>
+      (pages + pictures + frise + discord, ~15 Mo).</li>
       <li><code>scripts/inject_common.py</code> — réinjecte les blocs communs (pied de licence,
       raccourcis clavier, styles d’impression, barre des pages frise) et <code>--check</code>
       vérifie que chaque page livrée les porte.</li>
       <li><code>scripts/make_changelog.py</code> — régénère <code>rapport/NOUVEAUTES.html</code>
       depuis l’historique git. <code>scripts/audit_fraicheur.py</code> — signale les données
       de plus de 24 mois. <code>scripts/check_links.py</code> — liens internes et externes.</li>
-      <li>Le harnais de vérification complet (69 contrôles navigateur) se joue sur la machine
-      de test — voir <code>scripts/tars_run_verifs.ps1</code> et son mode d’emploi dans le dépôt.</li>
+      <li>La batterie de vérification — une douzaine de suites de contrôles navigateur
+      (<code>scripts/verif_*.mjs</code>, orchestrées par <code>scripts/tars_run_verifs.ps1</code>
+      sur la machine de test) et cinq simulations de gabarit hors navigateur
+      (<code>scripts/sim_*.mjs</code>) — se joue avant chaque livraison. Mode d’emploi dans
+      le dépôt.</li>
     </ul>
   </div>
 </section>
@@ -492,8 +531,8 @@
   légendes, le pied de licence et les liens font partie du contenu.</p>
 
   <footer>
-    <p><b>Aide &amp; FAQ du kit</b> — mise &agrave; jour le 13 novembre 2026
-    depuis l’état réel du dépôt (11 chapitres, 56 séquences, 93 événements, 34 visuels).
+    <p><b>Aide &amp; FAQ du kit</b> — remise à jour le 1<sup>er</sup> décembre 2026
+    depuis l’état réel du dépôt (11 chapitres, 56 séquences, 17 vues de frise sur deux corpus, 34 visuels).
     En cas de divergence entre cette aide et le dossier, le dossier a raison — signalez l’écart sur le <a href="discord/rejoindre-discord.html">Discord du projet</a>.</p>
   </footer>
 </section>
